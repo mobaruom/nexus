@@ -1,5 +1,6 @@
-import { createElement, lazy, Suspense } from 'react';
+import { createElement, lazy, Suspense, useEffect, useState } from 'react';
 import type { ModuleManifest } from '../types/module';
+import { subscribeChanges } from '../lib/broadcast';
 import { MODULE_DEFINITIONS } from './catalog';
 const ModuleWorkbench = lazy(() => import('./ModuleWorkbench'));
 const NotesTool = lazy(() => import('./NotesTool'));
@@ -55,12 +56,65 @@ const PivotTool = lazy(() => import('./PivotTool'));
 const AlarmTool = lazy(() => import('./AlarmTool'));
 const PinsTool = lazy(() => import('./PinsTool'));
 
+const moduleTables: Record<string, string[]> = {
+  tasks: ['tasks'],
+  kanban: ['kanbanColumns', 'kanbanCards'],
+  calendar: ['events'],
+  habits: ['habits'],
+  goals: ['goals'],
+  notes: ['notes'],
+  contacts: ['contacts'],
+  bookmarks: ['bookmarks'],
+  files: ['files'],
+  documents: ['files', 'documents'],
+  photos: ['photos'],
+  'voice-notes': ['audioNotes'],
+  audio: ['audioNotes'],
+  'quick-notes': ['settings'],
+  spreadsheet: ['spreadsheets'],
+  invoices: ['invoices'],
+  estimates: ['invoices'],
+  expenses: ['transactions'],
+  income: ['transactions'],
+  budget: ['transactions'],
+  database: ['databases'],
+  forms: ['forms'],
+  'csv-import': ['settings'],
+  'csv-export': ['settings'],
+};
+
+const belongsToModule = (moduleId: string, change: { table: string; id: string }) => {
+  if (change.table === 'modules') return false;
+  if (change.table === 'settings') {
+    return change.id === 'module-data:' + moduleId || change.id === 'module-settings:' + moduleId;
+  }
+  return (moduleTables[moduleId] ?? [moduleId]).includes(change.table);
+};
+
 const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {
   throw new Error('Aucun outil enregistré pour le module : ' + String(moduleId ?? 'inconnu'));
 };
 
 const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
-  const Bound: ModuleManifest['component'] = () => createElement('div', { 'data-module-id': id }, createElement(Suspense, { fallback: createElement('p', { 'data-module-loading': id, className: 'text-sm text-slate-500' }, 'Chargement du module…') }, createElement(Base, { moduleId: id })));
+  const Bound: ModuleManifest['component'] = () => {
+    const [revision, setRevision] = useState(0);
+    useEffect(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const unsubscribe = subscribeChanges(change => {
+        if (!belongsToModule(id, change)) return;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = undefined;
+          setRevision(current => current + 1);
+        }, 80);
+      });
+      return () => {
+        unsubscribe();
+        if (timer) clearTimeout(timer);
+      };
+    }, []);
+    return createElement('div', { 'data-module-id': id }, createElement(Suspense, { key: revision, fallback: createElement('p', { 'data-module-loading': id, className: 'text-sm text-slate-500' }, 'Chargement du module…') }, createElement(Base, { moduleId: id })));
+  };
   Bound.displayName = `${id.replace(/(^|-)([a-z])/g, match => match.replace('-', '').toUpperCase())}Module`;
   return Bound;
 };
