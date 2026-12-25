@@ -12,8 +12,11 @@ const letters=Array.from({length:COLS},(_,i)=>String.fromCharCode(65+i));
 const columnIndex=(name:string)=>{let n=0;for(const c of name)n=n*26+c.charCodeAt(0)-64;return n-1;};
 const translate=(value:string)=>value.replace(/SOMME\(/gi,'SUM(').replace(/MOYENNE\(/gi,'AVERAGE(').replace(/SI\(/gi,'IF(').replace(/RECHERCHEV\(/gi,'VLOOKUP(');
 const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random().toString(36).slice(2);
-export const toExcelFormula=(formula:string)=>formula.replace(/SOMME\.SI/gi,'SUMIF').replace(/NB\.SI/gi,'COUNTIF').replace(/SOMME/gi,'SUM').replace(/MOYENNE/gi,'AVERAGE').replace(/NB/gi,'COUNT').replace(/SI/gi,'IF').replace(/ET/gi,'AND').replace(/OU/gi,'OR').replace(/RECHERCHEV/gi,'VLOOKUP').replace(/;/g,',');
-export const toFrenchFormula=(formula:string)=>formula.replace(/SUMIF/gi,'SOMME.SI').replace(/COUNTIF/gi,'NB.SI').replace(/AVERAGE/gi,'MOYENNE').replace(/SUM/gi,'SOMME').replace(/COUNT/gi,'NB').replace(/IF/gi,'SI').replace(/AND/gi,'ET').replace(/OR/gi,'OU').replace(/VLOOKUP/gi,'RECHERCHEV').replace(/,/g,';');
+const excelNames:Record<string,string>={ 'SOMME.SI':'SUMIF','NB.SI':'COUNTIF','SOMME':'SUM','MOYENNE':'AVERAGE','NB':'COUNT','SI':'IF','ET':'AND','OU':'OR','RECHERCHEV':'VLOOKUP' };
+const frenchNames:Record<string,string>={ SUMIF:'SOMME.SI',COUNTIF:'NB.SI',AVERAGE:'MOYENNE',SUM:'SOMME',COUNT:'NB',IF:'SI',AND:'ET',OR:'OU',VLOOKUP:'RECHERCHEV' };
+const replaceFormulaSeparators=(formula:string,from:string,to:string)=>formula.replace(/("(?:[^"]|"")*")|[;,]/g,(match,quoted)=>quoted??(match===from?to:match));
+export const toExcelFormula=(formula:string)=>replaceFormulaSeparators(formula.replace(/\b(SOMME\.SI|NB\.SI|SOMME|MOYENNE|NB|SI|ET|OU|RECHERCHEV)\b(?=\s*\()/gi,match=>excelNames[match.toUpperCase()]??match),';',',');
+export const toFrenchFormula=(formula:string)=>replaceFormulaSeparators(formula.replace(/\b(SUMIF|COUNTIF|AVERAGE|SUM|COUNT|IF|AND|OR|VLOOKUP)\b(?=\s*\()/gi,match=>frenchNames[match.toUpperCase()]??match),',',';');
 const emptySheet=(name:string):Sheet=>({id:uid(),name,cells:{}});
 export default function SpreadsheetTool(){
  const [sheets,setSheets]=useState<Sheet[]>([emptySheet('Feuille 1')]);const [activeId,setActiveId]=useState('');const [activeCell,setActiveCell]=useState('A1');const [ready,setReady]=useState(false);const [scrollTop,setScrollTop]=useState(0);const [renameId,setRenameId]=useState<string|null>(null);const [renameValue,setRenameValue]=useState('');const [fileError,setFileError]=useState('');
