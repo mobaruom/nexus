@@ -15,14 +15,52 @@ import TextAlign from '@tiptap/extension-text-align';
 import Image from '@tiptap/extension-image';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
-import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import { jsPDF } from 'jspdf';
 import { db } from '../lib/db';
 type Comment={id:string;selectedText:string;content:string;createdAt:string};
 const key='module-data:word';const commentsKey='module-data:word-comments';
 const action='rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[.06]';
 const downloadBlob=(blob:Blob,name:string)=>{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);};
-const flatten=(node:JSONContent):string=>typeof node?.text==='string'?node.text:(node?.content??[]).map(flatten).join(' ');
+const flattenPlain=(node:JSONContent):string=>typeof node?.text==='string'?node.text:(node?.content??[]).map(flattenPlain).join('');
+const textRuns=(node:JSONContent):TextRun[]=>{
+ if(node.type==='text'){
+  const options:Record<string,unknown>={text:node.text??''};
+  for(const mark of node.marks??[]){
+   if(mark.type==='bold')options.bold=true;
+   if(mark.type==='italic')options.italics=true;
+   if(mark.type==='underline')options.underline={};
+   if(mark.type==='strike')options.strike=true;
+   if(mark.type==='code')options.font='Courier New';
+   if(mark.type==='link'){options.color='2563EB';options.underline={};}
+   if(mark.type==='textStyle'&&typeof mark.attrs?.color==='string')options.color=String(mark.attrs.color).replace('#','');
+  }
+  return [new TextRun(options as ConstructorParameters<typeof TextRun>[0])];
+ }
+ if(node.type==='image')return [new TextRun({text:'[Image : '+String(node.attrs?.alt??'image')+']',italics:true})];
+ if(node.type==='hardBreak')return [new TextRun({text:'\\n'})];
+ return (node.content??[]).flatMap(textRuns);
+};
+const buildDocxParagraphs=(node:JSONContent,indent=0):Paragraph[]=>{
+ if(node.type==='heading'){
+  const level=Number(node.attrs?.level??1);
+  const heading=level===1?HeadingLevel.HEADING_1:level===2?HeadingLevel.HEADING_2:level===3?HeadingLevel.HEADING_3:level===4?HeadingLevel.HEADING_4:level===5?HeadingLevel.HEADING_5:HeadingLevel.HEADING_6;
+  return [new Paragraph({heading,indent:{left:indent},children:textRuns(node)})];
+ }
+ if(node.type==='paragraph'){
+  const align=String(node.attrs?.textAlign??'left');
+  const alignment=align==='center'?AlignmentType.CENTER:align==='right'?AlignmentType.RIGHT:align==='justify'?AlignmentType.JUSTIFIED:AlignmentType.LEFT;
+  return [new Paragraph({alignment,indent:{left:indent},children:textRuns(node)})];
+ }
+ if(node.type==='blockquote')return (node.content??[]).flatMap(child=>buildDocxParagraphs(child,indent+360));
+ if(node.type==='bulletList'||node.type==='taskList')return (node.content??[]).map(item=>new Paragraph({indent:{left:indent+720},children:[...(node.type==='taskList'?[new TextRun({text:Boolean(item.attrs?.checked)?'☑ ':'☐ '})]:[new TextRun({text:'• '})]),...textRuns(item)]}));
+ if(node.type==='orderedList')return (node.content??[]).map((item,index)=>new Paragraph({indent:{left:indent+720},children:[new TextRun({text:String(index+1)+'. '}),...textRuns(item)]}));
+ if(node.type==='codeBlock')return [new Paragraph({indent:{left:indent},children:[new TextRun({text:flattenPlain(node),font:'Courier New',color:'065F46'})]})];
+ if(node.type==='horizontalRule')return [new Paragraph({children:[new TextRun('────────────────────────────────') ]})];
+ if(node.type==='table')return (node.content??[]).map(row=>{const cells=row.content??[];const runs:TextRun[]=[];cells.forEach((cell,index)=>{if(index)runs.push(new TextRun({text:'  |  '}));runs.push(...textRuns(cell));});return new Paragraph({indent:{left:indent},children:runs});});
+ if(node.type==='image')return [new Paragraph({children:textRuns(node)})];
+ return node.content?.length?(node.content.flatMap(child=>buildDocxParagraphs(child,indent))):[new Paragraph({children:textRuns(node)})];
+};
 export default function TextEditor(){
  const [ready,setReady]=useState(false);const [fullScreen,setFullScreen]=useState(false);const [searchText,setSearchText]=useState('');const [replaceText,setReplaceText]=useState('');const [commentText,setCommentText]=useState('');const [comments,setComments]=useState<Comment[]>([]);
  const editor=useEditor({immediatelyRender:false,extensions:[StarterKit.configure({heading:{levels:[1,2,3,4,5,6]}}),Underline,Link.configure({openOnClick:false}),Table.configure({resizable:true}),TableRow,TableHeader,TableCell,TextStyle,Color,Highlight.configure({multicolor:true}),TextAlign.configure({types:['heading','paragraph']}),Image.configure({allowBase64:true}),TaskList,TaskItem.configure({nested:true})],content:'<p></p>',editorProps:{attributes:{class:'min-h-72 px-4 py-4 text-sm leading-7 text-slate-100 outline-none'}} ,onUpdate:({editor})=>{void db.settings.put({key,value:editor.getHTML()});}});
@@ -30,7 +68,7 @@ export default function TextEditor(){
  useEffect(()=>{let alive=true;db.settings.get(commentsKey).then(row=>{if(alive)setComments(Array.isArray(row?.value)?row.value as Comment[]:[]);});return()=>{alive=false;};},[]);
  const exportHtml=()=>{if(editor)downloadBlob(new Blob([editor.getHTML()],{type:'text/html;charset=utf-8'}),'document-nexus.html');};
  const exportPdf=async()=>{if(!editor)return;try{const {default:html2canvas}=await import('html2canvas');const canvas=await html2canvas(editor.view.dom as HTMLElement,{scale:2,backgroundColor:'#ffffff',useCORS:true,onclone:documentClone=>{const root=documentClone.querySelector('.ProseMirror') as HTMLElement|null;if(root){root.style.color='#111827';root.style.background='#ffffff';root.style.padding='24px';root.style.width='760px';root.style.minHeight='0';}documentClone.querySelectorAll('.ProseMirror h1,.ProseMirror h2,.ProseMirror h3,.ProseMirror h4,.ProseMirror h5,.ProseMirror h6,.ProseMirror p,.ProseMirror li,.ProseMirror blockquote').forEach(node=>{(node as HTMLElement).style.color='#111827';});documentClone.querySelectorAll('.ProseMirror pre,.ProseMirror table').forEach(node=>{(node as HTMLElement).style.backgroundColor='#f3f4f6';(node as HTMLElement).style.color='#111827';});}});const image=canvas.toDataURL('image/png');const pdf=new jsPDF('p','mm','a4');const pageWidth=190;const pageHeight=277;const imageHeight=canvas.height*pageWidth/canvas.width;const pages=Math.max(1,Math.ceil(imageHeight/pageHeight));for(let page=0;page<pages;page++){if(page>0)pdf.addPage();pdf.addImage(image,'PNG',10,10-page*pageHeight,pageWidth,imageHeight);}pdf.save('document-nexus.pdf');}catch(error){window.alert(error instanceof Error?'Export PDF impossible : '+error.message:'Export PDF impossible.');}};
- const exportDocx=async()=>{if(!editor)return;const json=editor.getJSON();const children=(json.content??[]).map(node=>{const text=flatten(node);if(node.type==='heading'){const level=Number(node.attrs?.level??1);const heading=level===1?HeadingLevel.HEADING_1:level===2?HeadingLevel.HEADING_2:level===3?HeadingLevel.HEADING_3:level===4?HeadingLevel.HEADING_4:level===5?HeadingLevel.HEADING_5:HeadingLevel.HEADING_6;return new Paragraph({text,heading});}if(node.type==='horizontalRule')return new Paragraph({children:[new TextRun('────────────────────────')]});return new Paragraph({children:[new TextRun(text)]});});const document=new Document({sections:[{children}]});const blob=await Packer.toBlob(document);downloadBlob(blob,'document-nexus.docx');};
+ const exportDocx=async()=>{if(!editor)return;const json=editor.getJSON();const children=(json.content??[]).flatMap(node=>buildDocxParagraphs(node));const document=new Document({sections:[{children:children.length?children:[new Paragraph('')]}]});const blob=await Packer.toBlob(document);downloadBlob(blob,'document-nexus.docx');};
  const exportMarkdown=()=>{if(!editor)return;const text=editor.getText();downloadBlob(new Blob([text],{type:'text/markdown;charset=utf-8'}),'document-nexus.md');};
  const findNext=()=>{if(!editor||!searchText)return;let found=false;editor.state.doc.descendants((node,pos)=>{if(found)return false;if(node.isText&&node.text){const index=node.text.toLowerCase().indexOf(searchText.toLowerCase());if(index>=0){editor.commands.setTextSelection({from:pos+index,to:pos+index+searchText.length});found=true;return false;}}return true;});};
  const replaceCurrent=()=>{if(!editor||!replaceText&&editor.state.selection.empty)return;if(editor.state.selection.empty)findNext();if(!editor.state.selection.empty)editor.chain().focus().insertContent(replaceText).run();};
