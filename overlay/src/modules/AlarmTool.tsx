@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { db } from '../lib/db';
+import { notify } from '../lib/notifications';
 type Alarm={id:string;label:string;datetime:string;triggered:boolean};
 const key='module-data:alarms';const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random().toString(36).slice(2);
 export default function AlarmTool(){
  const [alarms,setAlarms]=useState<Alarm[]>([]);const [label,setLabel]=useState('Rappel');const [date,setDate]=useState(new Date().toISOString().slice(0,10));const [time,setTime]=useState('08:00');const [alert,setAlert]=useState('');const [ready,setReady]=useState(false);
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){setAlarms(Array.isArray(row?.value)?row.value as Alarm[]:[]);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
- useEffect(()=>{const timer=window.setInterval(()=>{const now=Date.now();const due=alarms.filter(a=>!a.triggered&&new Date(a.datetime).getTime()<=now);if(!due.length)return;const next=alarms.map(a=>due.some(d=>d.id===a.id)?{...a,triggered:true}:a);setAlarms(next);void db.settings.put({key,value:next});setAlert(due.map(a=>a.label).join(' · '));if('Notification' in window&&Notification.permission==='granted')due.forEach(a=>new Notification('Nexus · '+a.label));},1000);return()=>window.clearInterval(timer);},[alarms]);
+ useEffect(()=>{const timer=window.setInterval(()=>{const now=Date.now();const due=alarms.filter(a=>!a.triggered&&new Date(a.datetime).getTime()<=now);if(!due.length)return;const next=alarms.map(a=>due.some(d=>d.id===a.id)?{...a,triggered:true}:a);setAlarms(next);void db.settings.put({key,value:next});setAlert(due.map(a=>a.label).join(' · '));due.forEach(a=>{void notify(a.label,'info');if('Notification' in window&&Notification.permission==='granted')new Notification('Nexus · '+a.label);});},1000);return()=>window.clearInterval(timer);},[alarms]);
  const persist=async(next:Alarm[])=>{setAlarms(next);await db.settings.put({key,value:next});};
  const add=async()=>{if(!label.trim()||!date||!time)return;const datetime=new Date(date+'T'+time).toISOString();await persist([{id:uid(),label:label.trim(),datetime,triggered:false},...alarms]);};
  const permission=async()=>{if('Notification' in window)await Notification.requestPermission();};
