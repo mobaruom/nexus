@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import type { ModuleManifest } from '../types/module';
 import { MODULE_DEFINITIONS } from './catalog';
 import ModuleWorkbench from './ModuleWorkbench';
@@ -52,7 +53,7 @@ import PivotTool from './PivotTool';
 import AlarmTool from './AlarmTool';
 
 const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
-  const Bound: ModuleManifest['component'] = () => <Base moduleId={id} />;
+  const Bound: ModuleManifest['component'] = () => createElement(Base, { moduleId: id });
   Bound.displayName = `${id.replace(/(^|-)([a-z])/g, (_, _dash, letter) => letter.toUpperCase())}Module`;
   return Bound;
 };
