@@ -19,6 +19,9 @@ describe("Nexus database builder", () => {
   });
 
   const addField = async (name: string, type: string, options?: string) => {
+    // DatabaseTool hydrates its IndexedDB state asynchronously on mount.
+    // Wait for the form to become ready before interacting with it.
+    await screen.findByLabelText("Nom du champ");
     fireEvent.change(screen.getByLabelText("Nom du champ"), { target: { value: name } });
     fireEvent.change(screen.getByLabelText("Type du champ"), { target: { value: type } });
     if (options !== undefined) {
