@@ -35,6 +35,14 @@ npm run build
 
 La CI GitHub exécute automatiquement ces vérifications après chaque modification du dépôt.
 
+## Installation de l’application
+
+Nexus inclut un manifeste PWA et un service worker avec cache hors ligne. Après publication sur une adresse HTTPS et un premier chargement en ligne :
+- **iPhone/iPad** : ouvrir l’adresse dans Safari, toucher Partager, puis « Sur l’écran d’accueil ».
+- **Android** : utiliser « Installer l’application » ou « Ajouter à l’écran d’accueil » dans le menu du navigateur.
+
+Les mises à jour sont appliquées automatiquement. Les données restent stockées localement sur l’appareil.
+
 ## Données et confidentialité
 
 - Les données des modules sont conservées dans IndexedDB sur l'appareil.
