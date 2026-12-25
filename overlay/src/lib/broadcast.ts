@@ -38,11 +38,15 @@ function markSaving() {
   }, 750);
 }
 
-db.on("error", () => {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = undefined;
-  dispatchSaveState("error");
-});
+// Dexie 2+ removed the db.on("error") event. Observe genuinely unhandled
+// promise rejections instead of subscribing to a non-existent Dexie event.
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = undefined;
+    dispatchSaveState("error");
+  });
+}
 
 export function broadcastChange(table: string, id: string) {
   channel?.postMessage({ table, id, at: Date.now() } satisfies BroadcastChange);
