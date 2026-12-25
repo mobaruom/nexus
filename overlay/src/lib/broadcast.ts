@@ -18,6 +18,32 @@ function keyOf(primaryKey: unknown, row?: unknown): string {
   return String(primaryKey ?? value?.id ?? value?.key ?? "");
 }
 
+type SaveState = "saving" | "saved" | "error";
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function dispatchSaveState(status: SaveState) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("nexus:save-status", { detail: { status } }),
+    );
+  }
+}
+
+function markSaving() {
+  dispatchSaveState("saving");
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = undefined;
+    dispatchSaveState("saved");
+  }, 750);
+}
+
+db.on("error", () => {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = undefined;
+  dispatchSaveState("error");
+});
+
 export function broadcastChange(table: string, id: string) {
   channel?.postMessage({ table, id, at: Date.now() } satisfies BroadcastChange);
 }
