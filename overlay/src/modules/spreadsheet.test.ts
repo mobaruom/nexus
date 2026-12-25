@@ -10,7 +10,15 @@ describe('Nexus spreadsheet formula engine', () => {
     engine = undefined;
   });
 
-  it('supports 52 columns from A through AZ', () => {\n    expect(columnName(0)).toBe('A');\n    expect(columnName(25)).toBe('Z');\n    expect(columnName(26)).toBe('AA');\n    expect(columnName(51)).toBe('AZ');\n    expect(columnIndex('AZ')).toBe(51);\n  });\n\n  it('calculates ranges and arithmetic formulas locally', () => {
+  it('supports 52 columns from A through AZ', () => {
+    expect(columnName(0)).toBe('A');
+    expect(columnName(25)).toBe('Z');
+    expect(columnName(26)).toBe('AA');
+    expect(columnName(51)).toBe('AZ');
+    expect(columnIndex('AZ')).toBe(51);
+  });
+
+  it('calculates ranges and arithmetic formulas locally', () => {
     engine = HyperFormula.buildFromArray([
       ['10'],
       ['15'],
