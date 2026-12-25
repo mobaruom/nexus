@@ -38,7 +38,7 @@ const textRuns=(node:JSONContent):TextRun[]=>{
   return [new TextRun(options as ConstructorParameters<typeof TextRun>[0])];
  }
  if(node.type==='image')return [new TextRun({text:'[Image : '+String(node.attrs?.alt??'image')+']',italics:true})];
- if(node.type==='hardBreak')return [new TextRun({text:'\\n'})];
+ if(node.type==='hardBreak')return [new TextRun({text:'\n'})];
  return (node.content??[]).flatMap(textRuns);
 };
 const buildDocxParagraphs=(node:JSONContent,indent=0):Paragraph[]=>{
