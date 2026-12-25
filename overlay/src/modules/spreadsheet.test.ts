@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { HyperFormula } from 'hyperformula';
 import ExcelJS from 'exceljs';
+import { toExcelFormula, toFrenchFormula } from './SpreadsheetTool';
 
 describe('Nexus spreadsheet formula engine', () => {
   let engine: HyperFormula | undefined;
@@ -27,6 +28,16 @@ describe('Nexus spreadsheet formula engine', () => {
     }, { licenseKey: 'gpl-v3', maxRows: 1000, maxColumns: 26 });
     const sheetId = engine.getSheetId('Feuille 1') ?? 0;
     expect(engine.getCellValue({ sheet: sheetId, row: 1, col: 0 })).toBe(25);
+  });
+
+  it('translates French formulas to Excel function names', () => {
+    expect(toExcelFormula('SOMME(A1:A3)')).toBe('SUM(A1:A3)');
+    expect(toExcelFormula('SOMME.SI(A1:A3; "oui")')).toBe('SUMIF(A1:A3, "oui")');
+  });
+
+  it('translates Excel formulas back to French names', () => {
+    expect(toFrenchFormula('AVERAGE(A1:A3)')).toBe('MOYENNE(A1:A3)');
+    expect(toFrenchFormula('SUMIF(A1:A3, "oui")')).toBe('SOMME.SI(A1:A3; "oui")');
   });
 
   it('exports and imports a workbook with multiple sheets', async () => {
