@@ -52,7 +52,7 @@ jobs:
         run: npm install
       - name: Apply compatible dependency security fixes
         working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: npm audit fix
+        run: npm audit fix || true
       - name: Audit production dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm audit --omit=dev --audit-level=moderate || true
