@@ -53,7 +53,11 @@ import FilterTool from './FilterTool';
 import PivotTool from './PivotTool';
 import AlarmTool from './AlarmTool';
 
-const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {\n  throw new Error('Aucun outil enregistré pour le module : ' + String(moduleId ?? 'inconnu'));\n};\n\nconst bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
+const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {
+  throw new Error('Aucun outil enregistré pour le module : ' + String(moduleId ?? 'inconnu'));
+};
+
+const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
   const Bound: ModuleManifest['component'] = () => createElement(Base, { moduleId: id });
   Bound.displayName = `${id.replace(/(^|-)([a-z])/g, match => match.replace('-', '').toUpperCase())}Module`;
   return Bound;
@@ -61,7 +65,8 @@ const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {\n  throw ne
 
 export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => {
   const baseComponent: ModuleManifest['component'] =
-    definition.id === 'tasks' ? TaskTool
+    ['notes', 'quick-notes'].includes(definition.id) ? NotesTool
+    : definition.id === 'tasks' ? TaskTool
     : definition.id === 'kanban' ? KanbanTool
     : definition.id === 'calendar' ? CalendarTool
     : definition.id === 'water' ? WaterTool
