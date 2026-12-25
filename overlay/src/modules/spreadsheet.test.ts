@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { HyperFormula } from 'hyperformula';
 import ExcelJS from 'exceljs';
-import { toExcelFormula, toFrenchFormula } from './SpreadsheetTool';
+import { columnIndex, columnName, toExcelFormula, toFrenchFormula } from './SpreadsheetTool';
 
 describe('Nexus spreadsheet formula engine', () => {
   let engine: HyperFormula | undefined;
@@ -10,7 +10,7 @@ describe('Nexus spreadsheet formula engine', () => {
     engine = undefined;
   });
 
-  it('calculates ranges and arithmetic formulas locally', () => {
+  it('supports 52 columns from A through AZ', () => {\n    expect(columnName(0)).toBe('A');\n    expect(columnName(25)).toBe('Z');\n    expect(columnName(26)).toBe('AA');\n    expect(columnName(51)).toBe('AZ');\n    expect(columnIndex('AZ')).toBe(51);\n  });\n\n  it('calculates ranges and arithmetic formulas locally', () => {
     engine = HyperFormula.buildFromArray([
       ['10'],
       ['15'],
@@ -25,7 +25,7 @@ describe('Nexus spreadsheet formula engine', () => {
     engine = HyperFormula.buildFromSheets({
       'Feuille 1': [['10'], ["='Feuille 2'!A1+5"]],
       'Feuille 2': [['20']],
-    }, { licenseKey: 'gpl-v3', maxRows: 1000, maxColumns: 26 });
+    }, { licenseKey: 'gpl-v3', maxRows: 1000, maxColumns: 52 });
     const sheetId = engine.getSheetId('Feuille 1') ?? 0;
     expect(engine.getCellValue({ sheet: sheetId, row: 1, col: 0 })).toBe(25);
   });
