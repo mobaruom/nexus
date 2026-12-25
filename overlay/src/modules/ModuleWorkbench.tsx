@@ -10,13 +10,24 @@ const num = (v: string, fallback = 0) => v.trim() && Number.isFinite(Number(v)) 
 const euro = (v: number) => new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(v);
 
 export function Tool({ id }: { id: string }) {
-  const [a,setA]=useState(''); const [b,setB]=useState(''); const [c,setC]=useState(''); const [result,setResult]=useState('');
-  const [text,setText]=useState(''); const [count,setCount]=useState(0); const [items,setItems]=useState('');
+  const [a,setA]=useState(''); const [b,setB]=useState(''); const [c,setC]=useState(''); const [d,setD]=useState('0'); const [result,setResult]=useState('');
+  const [text,setText]=useState(''); const [count,setCount]=useState(0); const [items,setItems]=useState(''); const [history,setHistory]=useState<string[]>([]); const [favorites,setFavorites]=useState<string[]>([]); const [schedule,setSchedule]=useState<string[]>([]);
   const [length,setLength]=useState(20); const [upper,setUpper]=useState(true); const [lower,setLower]=useState(true); const [digits,setDigits]=useState(true); const [symbols,setSymbols]=useState(false);
   const out = result ? <div className="rounded-xl border border-indigo-400/20 bg-indigo-400/10 p-3 text-sm text-indigo-100 break-words">{result}</div> : null;
   const input = (v:string,fn:(s:string)=>void,placeholder:string) => <input className={field} type="number" value={v} onChange={e=>fn(e.target.value)} placeholder={placeholder}/>;
   const textInput = (v:string,fn:(s:string)=>void,placeholder:string) => <input className={field} type="text" value={v} onChange={e=>fn(e.target.value)} placeholder={placeholder}/>;
   const run = (label:string,fn:()=>void) => <button className={button} onClick={fn}>{label}</button>;
+  const historyKey='module-data:utility-history:'+id;
+  useEffect(()=>{
+    let alive=true;
+    if(id==='counter')db.settings.get('module-data:counter').then(row=>{if(alive&&typeof row?.value==='number')setCount(row.value);});
+    if(['calculator','bmi','loan','interest','random','dice','draw'].includes(id))db.settings.get(historyKey).then(row=>{if(alive)setHistory(Array.isArray(row?.value)?row.value as string[]:[]);});
+    if(id==='quotes')db.settings.get('module-data:quote-favorites').then(row=>{if(alive)setFavorites(Array.isArray(row?.value)?row.value as string[]:[]);});
+    return()=>{alive=false;};
+  },[id,historyKey]);
+  const addHistory=(value:string)=>{const next=[value,...history].slice(0,30);setHistory(next);void db.settings.put({key:historyKey,value:next});};
+  const changeCount=(value:number)=>{setCount(value);void db.settings.put({key:'module-data:counter',value});};
+  const saveFavorite=(value:string)=>{const next=favorites.includes(value)?favorites.filter(item=>item!==value):[value,...favorites];setFavorites(next);void db.settings.put({key:'module-data:quote-favorites',value:next});};
 
   if(id==='word-counter'){
     const words=text.trim()?text.trim().split(/\s+/u).length:0;
