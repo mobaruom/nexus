@@ -151,12 +151,3 @@ jobs:
           asset=$(grep -oE '/assets/[^"]+\.js' /tmp/nexus-preview.html | head -n 1)
           test -n "$asset"
           curl -fsS "http://127.0.0.1:4173$asset" -o /dev/null
-      - name: Package verified Nexus source
-        working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: zip -qr "$GITHUB_WORKSPACE/nexus-final.zip" . -x "node_modules/*" ".git/*"
-      - name: Upload final ZIP artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-final
-          path: ${{ github.workspace }}/nexus-final.zip
-          retention-days: 7
