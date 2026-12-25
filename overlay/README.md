@@ -35,6 +35,14 @@ npm run build
 
 La CI GitHub exécute automatiquement ces vérifications après chaque modification du dépôt.
 
+## Choix techniques et sécurité
+
+- Les formulaires dynamiques valident les champs avec **Zod 4** et exportent les réponses en CSV.
+- Les classeurs utilisent **ExcelJS** pour importer/exporter les fichiers XLSX ; le paquet historique `xlsx` a été écarté à cause de vulnérabilités connues.
+- L’export PDF du traitement de texte combine **jsPDF** et **html2canvas** pour conserver la mise en page.
+- **React Router 7** remplace la branche 6 initiale afin d’utiliser une version corrigée des avis de sécurité ; les routes restent en mode déclaratif.
+- Le contrôle CI vérifie les dépendances de production, le serveur de développement, les tests, le build et les fichiers du service worker PWA.
+
 ## Installation de l’application
 
 Nexus inclut un manifeste PWA et un service worker avec cache hors ligne. Après publication sur une adresse HTTPS et un premier chargement en ligne :
