@@ -45,6 +45,9 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm install
+      - name: Audit production dependencies
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: npm audit --omit=dev --audit-level=moderate || true
       - name: Fix unused CommandPalette state
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
