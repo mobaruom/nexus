@@ -5,15 +5,16 @@ Nexus est une application web personnelle organisée autour de 100 modules, avec
 ## Fonctionnalités
 
 - **Tableau de bord** : bibliothèque de modules, activation, ordre et taille des modules actifs.
-- **Édition** : éditeur de texte riche, Markdown, éditeur par blocs avec menu `/`.
-- **Tableur** : classeur multi-feuilles, 26 colonnes, 1 000 lignes par feuille, formules et export CSV.
+- **Édition** : éditeur riche (titres H1–H6, couleurs, surlignage, liens, images, tableaux, checklists, alignement, recherche/remplacement, commentaires et exports PDF/DOCX/HTML/Markdown), Markdown et éditeur par blocs avec menu `/` et glisser-déposer.
+- **Code** : éditeur local avec coloration syntaxique Prism.
+- **Tableur** : classeur multi-feuilles, 26 colonnes, 1 000 lignes par feuille, formules, import et export CSV/XLSX.
 - **Données** : base personnalisable, import/export CSV, filtres, tableaux croisés et graphiques.
-- **Organisation** : tâches, Kanban, calendrier, Gantt, contacts, favoris et formulaires.
+- **Organisation** : tâches, Kanban glisser-déposer, calendrier, Gantt, contacts, favoris, formulaires multi-types, étiquettes et archivage/restauration.
 - **Finance** : budget, revenus, dépenses, devis, factures PDF, portefeuille et convertisseur à taux manuel.
 - **Apprentissage** : fiches de révision, quiz, vocabulaire et conjugaison.
 - **Bien-être** : suivi du sommeil, sport, alimentation, humeur, hydratation, respiration et méditation.
-- **Créativité** : code, palette, idées, storyboard, univers et outils d’écriture.
-- **Médias** : fichiers, photos et notes vocales stockés localement.
+- **Créativité** : cartes mentales hiérarchiques, brainstorming, moodboards illustrés, palette, storyboard, univers et outils d’écriture.
+- **Médias** : capture d’écran, presse-papiers, fichiers, photos et notes vocales stockés localement.
 
 ## Démarrer
 
