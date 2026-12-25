@@ -79,6 +79,13 @@ jobs:
               raise SystemExit('Expected CommandPalette state declaration not found')
           path.write_text(source.replace(old, new, 1))
           PY
+      - name: Reject unfinished source markers
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          if grep -R -nE 'TODO|FIXME|NOT_IMPLEMENTED|Coming soon|À venir|à venir' src; then
+            echo "Unfinished markers found in source."
+            exit 1
+          fi
       - name: Run lint
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
