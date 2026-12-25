@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "./db";
+
+let db: typeof import("./db").db;
 
 type MessageHandler = (event: MessageEvent) => void;
 
@@ -44,6 +46,9 @@ let subscribeChanges: typeof import("./broadcast").subscribeChanges;
 
 beforeAll(async () => {
   vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+  Dexie.dependencies.indexedDB = globalThis.indexedDB;
+  Dexie.dependencies.IDBKeyRange = globalThis.IDBKeyRange;
+  ({ db } = await import("./db"));
   ({ subscribeChanges } = await import("./broadcast"));
 });
 
