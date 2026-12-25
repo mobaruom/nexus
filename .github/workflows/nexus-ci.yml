@@ -91,3 +91,26 @@ jobs:
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
+      - name: Smoke test production preview
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/nexus-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ -o /tmp/nexus-preview.html; then break; fi
+            sleep 1
+          done
+          grep -q '<div id="root"></div>' /tmp/nexus-preview.html
+          asset=$(grep -oE '/assets/[^"]+\.js' /tmp/nexus-preview.html | head -n 1)
+          test -n "$asset"
+          curl -fsS "http://127.0.0.1:4173$asset" -o /dev/null
+      - name: Package verified Nexus source
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: zip -qr "$GITHUB_WORKSPACE/nexus-final.zip" . -x "node_modules/*" ".git/*"
+      - name: Upload final ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-final
+          path: ${{ github.workspace }}/nexus-final.zip
+          retention-days: 7
