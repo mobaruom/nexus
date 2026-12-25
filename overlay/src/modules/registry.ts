@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import type { ModuleManifest } from '../types/module';
 import { MODULE_DEFINITIONS } from './catalog';
 import ModuleWorkbench from './ModuleWorkbench';
+import NotesTool from './NotesTool';
 import TaskTool from './TaskTool';
 import LedgerTool from './LedgerTool';
 import PomodoroTool from './PomodoroTool';
