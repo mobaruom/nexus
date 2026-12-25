@@ -44,7 +44,7 @@ jobs:
           node-version: 22
       - name: Add Prism syntax highlighting dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.0'
+        run: npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8'
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm install
