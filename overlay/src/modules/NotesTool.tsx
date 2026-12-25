@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../lib/db';
 import type { ModuleProps } from '../types/module';
 
@@ -18,6 +18,9 @@ export default function NotesTool({ moduleId = 'notes' }: ModuleProps) {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<'active' | 'archived'>('active');
   const [ready, setReady] = useState(false);
+  const notesRef = useRef(notes);
+  const selectedRef = useRef(selected);
+  const quickSignatureRef = useRef('');
 
   useEffect(() => {
     let alive = true;
@@ -39,11 +42,43 @@ export default function NotesTool({ moduleId = 'notes' }: ModuleProps) {
     return () => { alive = false; };
   }, [key]);
 
+  useEffect(() => { notesRef.current = notes; }, [notes]);
+  useEffect(() => { selectedRef.current = selected; }, [selected]);
+
+  useEffect(() => {
+    if (!quick || !ready || (!title.trim() && !content.trim())) return;
+    const signature = JSON.stringify([title, content, tags]);
+    if (signature === quickSignatureRef.current) return;
+    const timer = window.setTimeout(async () => {
+      const current = notesRef.current;
+      const selectedId = selectedRef.current;
+      const existing = current.find(note => note.id === selectedId);
+      const now = new Date().toISOString();
+      const note: Note = {
+        id: selectedId ?? uid(),
+        title: title.trim() || 'Note rapide',
+        content,
+        tags: tags.split(',').map(tag => tag.trim()).filter(Boolean),
+        pinned: existing?.pinned ?? false,
+        archived: existing?.archived ?? false,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      const next = selectedId ? current.map(item => item.id === selectedId ? note : item) : [note, ...current];
+      await db.settings.put({ key, value: next });
+      notesRef.current = next;
+      setNotes(next);
+      if (!selectedId) { selectedRef.current = note.id; setSelected(note.id); }
+      quickSignatureRef.current = signature;
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [quick, ready, title, content, tags, key]);
+
   const persist = async (next: Note[]) => {
     setNotes(next);
     await db.settings.put({ key, value: next });
   };
-  const clear = () => { setSelected(null); setTitle(''); setContent(''); setTags(''); };
+  const clear = () => { quickSignatureRef.current = ''; setSelected(null); setTitle(''); setContent(''); setTags(''); };
   const save = async () => {
     if (!title.trim() && !content.trim()) return;
     const now = new Date().toISOString();
@@ -59,13 +94,14 @@ export default function NotesTool({ moduleId = 'notes' }: ModuleProps) {
       updatedAt: now,
     };
     await persist(selected ? notes.map(item => item.id === selected ? note : item) : [note, ...notes]);
-    clear();
+    if (quick) { quickSignatureRef.current = JSON.stringify([title, content, tags]); setSelected(note.id); }
+    else clear();
   };
   const visible = useMemo(() => notes
     .filter(note => note.archived === (view === 'archived'))
     .filter(note => (note.title + ' ' + note.content + ' ' + note.tags.join(' ')).toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt)), [notes, query, view]);
-  const edit = (note: Note) => { setSelected(note.id); setTitle(note.title); setContent(note.content); setTags(note.tags.join(', ')); };
+  const edit = (note: Note) => { quickSignatureRef.current = ''; setSelected(note.id); setTitle(note.title); setContent(note.content); setTags(note.tags.join(', ')); };
   const exportNote = (note: Note) => {
     const blob = new Blob([`# ${note.title}\n\n${note.content}\n\nTags : ${note.tags.join(', ')}\n`], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -107,9 +143,9 @@ export default function NotesTool({ moduleId = 'notes' }: ModuleProps) {
         <input className={field} value={tags} onChange={e => setTags(e.target.value)} placeholder="Tags séparés par des virgules"/>
         <div className="flex flex-wrap justify-end gap-2">
           {selected && <button className={action} onClick={clear}>Annuler</button>}
-          <button className="rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-40" disabled={!title.trim() && !content.trim()} onClick={() => void save()}>{selected ? 'Enregistrer les modifications' : 'Enregistrer la note'}</button>
+          <button className="rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-40" disabled={!title.trim() && !content.trim()} onClick={() => void save()}>{quick ? 'Enregistrer maintenant' : selected ? 'Enregistrer les modifications' : 'Enregistrer la note'}</button>
         </div>
-        <p className="text-[10px] text-slate-600">Stockage local sur cet appareil · {notes.length} note(s)</p>
+        <p className="text-[10px] text-slate-600">{quick ? 'Sauvegarde automatique après chaque modification · ' : 'Stockage local sur cet appareil · '}{notes.length} note(s)</p>
       </section>
     </div>
   </div>;
