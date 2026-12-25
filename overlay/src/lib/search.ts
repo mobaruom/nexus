@@ -11,7 +11,7 @@ export interface GlobalSearchResult {
 const ignoredBinaryKeys = new Set(['data', 'dataurl', 'blob', 'base64', 'bytes', 'arraybuffer', 'filedata', 'image', 'audio', 'thumbnail', 'preview']);
 
 function normalizeSearchText(value: string) {
-  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('fr');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
 }
 
 function resolveModule(tableName: string, record: SearchRecord) {
