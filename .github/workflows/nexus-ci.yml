@@ -138,24 +138,6 @@ jobs:
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
-      - name: Package verified Nexus project
-        if: success()
-        working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: |
-          zip -qr "$GITHUB_WORKSPACE/nexus-final.zip" . \
-            -x 'node_modules/*' 'dist/*' '.git/*' 'coverage/*' '.vite/*' '.env' '.env.*'
-          unzip -t "$GITHUB_WORKSPACE/nexus-final.zip"
-          echo "=== FINAL ARCHIVE ==="
-          ls -lh "$GITHUB_WORKSPACE/nexus-final.zip"
-          echo "Project files: $(find . -type f -not -path './node_modules/*' -not -path './dist/*' | wc -l)"
-      - name: Upload verified Nexus ZIP
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-final
-          path: nexus-final.zip
-          if-no-files-found: error
-          retention-days: 30
       - name: Smoke test production preview
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
