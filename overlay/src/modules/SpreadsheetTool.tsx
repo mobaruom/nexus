@@ -15,14 +15,14 @@ type ChartKind = 'bar' | 'line' | 'pie';
 const key = 'module-data:spreadsheet';
 const ROWS = 1000;
 const COLS = 52;
-const columnName = (index: number) => {
+export const columnName = (index: number) => {
   let number = index + 1;
   let name = '';
   while (number > 0) { const remainder = (number - 1) % 26; name = String.fromCharCode(65 + remainder) + name; number = Math.floor((number - 1) / 26); }
   return name;
 };
 const letters = Array.from({ length: COLS }, (_, index) => columnName(index));
-const columnIndex = (name: string) => { let number = 0; for (const char of name) number = number * 26 + char.charCodeAt(0) - 64; return number - 1; };
+export const columnIndex = (name: string) => { let number = 0; for (const char of name) number = number * 26 + char.charCodeAt(0) - 64; return number - 1; };
 const uid = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random().toString(36).slice(2);
 const excelNames: Record<string, string> = { 'SOMME.SI': 'SUMIF', 'NB.SI': 'COUNTIF', SOMME: 'SUM', MOYENNE: 'AVERAGE', NB: 'COUNT', SI: 'IF', ET: 'AND', OU: 'OR', RECHERCHEV: 'VLOOKUP' };
 const frenchNames: Record<string, string> = { SUMIF: 'SOMME.SI', COUNTIF: 'NB.SI', AVERAGE: 'MOYENNE', SUM: 'SOMME', COUNT: 'NB', IF: 'SI', AND: 'ET', OR: 'OU', VLOOKUP: 'RECHERCHEV' };
