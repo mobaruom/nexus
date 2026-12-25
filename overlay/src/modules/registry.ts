@@ -51,14 +51,73 @@ import FilterTool from './FilterTool';
 import PivotTool from './PivotTool';
 import AlarmTool from './AlarmTool';
 
-export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => ({
-  ...definition,
-  version: '1.0.0',
-  defaultSize: 'md',
-  component: definition.id === 'tasks' ? TaskTool : definition.id === 'kanban' ? KanbanTool : definition.id === 'calendar' ? CalendarTool : definition.id === 'water' ? WaterTool : definition.id === 'stopwatch' ? StopwatchTool : definition.id === 'flashcards' ? FlashcardsTool : definition.id === 'vocabulary' ? VocabularyTool : definition.id === 'quiz' ? QuizTool : definition.id === 'word' ? TextEditor : definition.id === 'markdown' ? MarkdownEditor : definition.id === 'block-editor' ? BlockEditor : definition.id === 'code' ? CodeTool : definition.id === 'spellcheck' ? SpellcheckTool : definition.id === 'conjugation' ? ConjugationTool : ['files','documents','photos'].includes(definition.id) ? FileVaultTool : definition.id === 'capture' ? CaptureTool : definition.id === 'clipboard' ? ClipboardTool : definition.id === 'tags' ? TagsTool : definition.id === 'archive' ? ArchiveTool : definition.id === 'mind-map' ? MindMapTool : definition.id === 'brainstorm' ? BrainstormTool : definition.id === 'moodboard' ? MoodboardTool : ['voice-notes','audio'].includes(definition.id) ? VoiceNotesTool : definition.id === 'search' ? SearchTool : definition.id === 'gantt' ? GanttTool : definition.id === 'database' ? DatabaseTool : definition.id === 'forms' ? FormsTool : definition.id === 'filters' ? FilterTool : definition.id === 'pivots' ? PivotTool : definition.id === 'alarm' ? AlarmTool : definition.id === 'spreadsheet' ? SpreadsheetTool : definition.id === 'breathing' ? BreathingTool : definition.id === 'meditation' ? MeditationTool : definition.id === 'timer' ? TimerTool : definition.id === 'currency' ? CurrencyTool : definition.id === 'portfolio' ? PortfolioTool : ['invoices','estimates'].includes(definition.id) ? InvoiceTool : ['csv-import','csv-export'].includes(definition.id) ? CsvTool : definition.id === 'polls' ? PollTool : definition.id === 'charts' ? ChartTool : definition.id === 'data-dashboard' ? DataDashboardTool : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal','activity','pins','storyboard','novel','characters','universe'].includes(definition.id) ? StructuredTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
-  canDisable: true,
-  canResize: true,
-  canMove: true,
-  keywords: [definition.name.toLowerCase(), definition.category, definition.description.toLowerCase()],
-}));
+const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
+  const Bound: ModuleManifest['component'] = () => <Base moduleId={id} />;
+  Bound.displayName = `${id.replace(/(^|-)([a-z])/g, (_, _dash, letter) => letter.toUpperCase())}Module`;
+  return Bound;
+};
+
+export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => {
+  const baseComponent: ModuleManifest['component'] =
+    definition.id === 'tasks' ? TaskTool
+    : definition.id === 'kanban' ? KanbanTool
+    : definition.id === 'calendar' ? CalendarTool
+    : definition.id === 'water' ? WaterTool
+    : definition.id === 'stopwatch' ? StopwatchTool
+    : definition.id === 'flashcards' ? FlashcardsTool
+    : definition.id === 'vocabulary' ? VocabularyTool
+    : definition.id === 'quiz' ? QuizTool
+    : definition.id === 'word' ? TextEditor
+    : definition.id === 'markdown' ? MarkdownEditor
+    : definition.id === 'block-editor' ? BlockEditor
+    : definition.id === 'code' ? CodeTool
+    : definition.id === 'spellcheck' ? SpellcheckTool
+    : definition.id === 'conjugation' ? ConjugationTool
+    : ['files','documents','photos'].includes(definition.id) ? FileVaultTool
+    : definition.id === 'capture' ? CaptureTool
+    : definition.id === 'clipboard' ? ClipboardTool
+    : definition.id === 'tags' ? TagsTool
+    : definition.id === 'archive' ? ArchiveTool
+    : definition.id === 'mind-map' ? MindMapTool
+    : definition.id === 'brainstorm' ? BrainstormTool
+    : definition.id === 'moodboard' ? MoodboardTool
+    : ['voice-notes','audio'].includes(definition.id) ? VoiceNotesTool
+    : definition.id === 'search' ? SearchTool
+    : definition.id === 'gantt' ? GanttTool
+    : definition.id === 'database' ? DatabaseTool
+    : definition.id === 'forms' ? FormsTool
+    : definition.id === 'filters' ? FilterTool
+    : definition.id === 'pivots' ? PivotTool
+    : definition.id === 'alarm' ? AlarmTool
+    : definition.id === 'spreadsheet' ? SpreadsheetTool
+    : definition.id === 'breathing' ? BreathingTool
+    : definition.id === 'meditation' ? MeditationTool
+    : definition.id === 'timer' ? TimerTool
+    : definition.id === 'currency' ? CurrencyTool
+    : definition.id === 'portfolio' ? PortfolioTool
+    : ['invoices','estimates'].includes(definition.id) ? InvoiceTool
+    : ['csv-import','csv-export'].includes(definition.id) ? CsvTool
+    : definition.id === 'polls' ? PollTool
+    : definition.id === 'charts' ? ChartTool
+    : definition.id === 'data-dashboard' ? DataDashboardTool
+    : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal','activity','pins','storyboard','novel','characters','universe'].includes(definition.id) ? StructuredTool
+    : definition.id === 'contacts' ? ContactsTool
+    : definition.id === 'bookmarks' ? BookmarksTool
+    : definition.id === 'pomodoro' ? PomodoroTool
+    : definition.id === 'habits' ? HabitTool
+    : ['goals', 'savings'].includes(definition.id) ? GoalTool
+    : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool
+    : ModuleWorkbench;
+
+  return {
+    ...definition,
+    version: '1.0.0',
+    defaultSize: 'md',
+    component: bindModuleComponent(definition.id, baseComponent),
+    canDisable: true,
+    canResize: true,
+    canMove: true,
+    keywords: [definition.name.toLowerCase(), definition.category, definition.description.toLowerCase()],
+  };
+});
 export const MODULE_BY_ID = new Map(MODULE_REGISTRY.map(module => [module.id, module]));

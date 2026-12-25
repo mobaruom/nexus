@@ -23,6 +23,10 @@ describe('Nexus module catalogue', () => {
     }
   });
 
+  it('assigns a distinct React component wrapper to every module', () => {
+    expect(new Set(MODULE_REGISTRY.map(module => module.component)).size).toBe(100);
+  });
+
   it('covers all nine requested categories', () => {
     expect(new Set(MODULE_DEFINITIONS.map(module => module.category)).size).toBe(9);
   });
