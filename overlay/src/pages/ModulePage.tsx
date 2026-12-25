@@ -8,11 +8,10 @@ export default function ModulePage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const manifest = MODULE_BY_ID.get(id);
-  const [ready, setReady] = useState(false);
+  const [readyForId, setReadyForId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    setReady(false);
     void (async () => {
       await useModulesStore.getState().load();
       const state = useModulesStore
@@ -21,9 +20,9 @@ export default function ModulePage() {
       if (state && !state.enabled) {
         await useModulesStore.getState().update(id, { enabled: true });
       }
-      if (alive) setReady(true);
+      if (alive) setReadyForId(id);
     })().catch(() => {
-      if (alive) setReady(true);
+      if (alive) setReadyForId(id);
     });
     return () => {
       alive = false;
@@ -32,6 +31,7 @@ export default function ModulePage() {
 
   if (!manifest) return <Navigate to="/" replace />;
 
+  const ready = readyForId === id;
   const Component = manifest.component;
   return (
     <div className="space-y-5">
