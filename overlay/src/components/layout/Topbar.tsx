@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Check, Menu, Search, Trash2, X } from "lucide-react";
+import { AlertCircle, Bell, Check, CheckCircle2, HardDrive, Loader2, Menu, Search, Trash2, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
 import { subscribeChanges } from "../../lib/broadcast";
@@ -31,6 +31,7 @@ export default function Topbar() {
   const navigate = useNavigate();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const title =
     location.pathname === "/"
@@ -58,7 +59,22 @@ export default function Topbar() {
       ].slice(0, 50));
     };
 
+    let saveResetTimer: number | undefined;
+    const onSaveStatus = (event: Event) => {
+      const status = (event as CustomEvent<{ status: "saving" | "saved" | "error" }>).detail?.status;
+      if (!status) return;
+      setSaveStatus(status);
+      if (saveResetTimer) window.clearTimeout(saveResetTimer);
+      if (status === "saved" || status === "error") {
+        saveResetTimer = window.setTimeout(
+          () => setSaveStatus("idle"),
+          status === "error" ? 5000 : 2500,
+        );
+      }
+    };
+
     window.addEventListener("nexus:notice", onNotice);
+    window.addEventListener("nexus:save-status", onSaveStatus);
     const unsubscribe = subscribeChanges((change) => {
       if (change.table === "settings" && change.id === "nexus:notifications") {
         void listNotices().then((items) => {
@@ -70,6 +86,8 @@ export default function Topbar() {
       alive = false;
       unsubscribe();
       window.removeEventListener("nexus:notice", onNotice);
+      window.removeEventListener("nexus:save-status", onSaveStatus);
+      if (saveResetTimer) window.clearTimeout(saveResetTimer);
     };
   }, []);
 
@@ -130,6 +148,32 @@ export default function Topbar() {
               ⌘ K
             </kbd>
           </button>
+
+          <div
+            className="hidden items-center gap-1.5 px-2 text-[10px] text-slate-500 sm:flex"
+            role="status"
+            aria-live="polite"
+            title="État de l'enregistrement local"
+          >
+            {saveStatus === "saving" ? (
+              <Loader2 size={13} className="animate-spin text-sky-300" />
+            ) : saveStatus === "error" ? (
+              <AlertCircle size={13} className="text-rose-400" />
+            ) : saveStatus === "saved" ? (
+              <CheckCircle2 size={13} className="text-emerald-400" />
+            ) : (
+              <HardDrive size={13} />
+            )}
+            <span>
+              {saveStatus === "saving"
+                ? "Enregistrement…"
+                : saveStatus === "saved"
+                  ? "Enregistré"
+                  : saveStatus === "error"
+                    ? "Erreur"
+                    : "Stockage local"}
+            </span>
+          </div>
 
           <div className="relative">
             <button
