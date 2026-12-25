@@ -11,6 +11,8 @@ const channel =
     ? new BroadcastChannel("nexus-sync")
     : null;
 
+(channel as (BroadcastChannel & { unref?: () => void }) | null)?.unref?.();
+
 function keyOf(primaryKey: unknown, row?: unknown): string {
   const value = row as { id?: unknown; key?: unknown } | undefined;
   return String(primaryKey ?? value?.id ?? value?.key ?? "");
