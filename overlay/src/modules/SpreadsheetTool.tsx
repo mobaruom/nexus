@@ -71,7 +71,7 @@ export default function SpreadsheetTool() {
     sheet.name,
     Array.from({ length: ROWS }, (_, row) => Array.from({ length: COLS }, (_, col) => {
       const value = sheet.cells[cellKey(row, col)] ?? '';
-      return value.replace(/SOMME\(/gi, 'SUM(').replace(/MOYENNE\(/gi, 'AVERAGE(').replace(/SI\(/gi, 'IF(').replace(/RECHERCHEV\(/gi, 'VLOOKUP(');
+      return value.startsWith('=') ? '=' + toExcelFormula(value.slice(1)) : value;
     })),
   ])), [sheets]);
   const engine = useMemo(() => HyperFormula.buildFromSheets(sheetsData, { licenseKey: 'gpl-v3', maxRows: ROWS, maxColumns: COLS }), [sheetsData]);
