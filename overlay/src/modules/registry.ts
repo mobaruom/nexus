@@ -53,6 +53,7 @@ import FormsTool from './FormsTool';
 import FilterTool from './FilterTool';
 import PivotTool from './PivotTool';
 import AlarmTool from './AlarmTool';
+import PinsTool from './PinsTool';
 
 const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {
   throw new Error('Aucun outil enregistré pour le module : ' + String(moduleId ?? 'inconnu'));
@@ -98,6 +99,7 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : definition.id === 'filters' ? FilterTool
     : definition.id === 'pivots' ? PivotTool
     : definition.id === 'alarm' ? AlarmTool
+    : definition.id === 'pins' ? PinsTool
     : definition.id === 'spreadsheet' ? SpreadsheetTool
     : definition.id === 'breathing' ? BreathingTool
     : definition.id === 'meditation' ? MeditationTool
