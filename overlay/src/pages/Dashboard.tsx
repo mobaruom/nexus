@@ -4,9 +4,7 @@ import Card from '../components/ui/Card';
 import { MODULE_REGISTRY } from '../modules/registry';
 import { MODULE_CATEGORIES } from '../modules/catalog';
 import { useModulesStore } from '../store/useModulesStore';
-import { db } from '../lib/db';
-import { exportDatabase } from '../lib/export';
-import { importDatabase } from '../lib/import';
+import { db, exportDatabase, importDatabase } from '../lib/db';
 import type { ModuleSize } from '../types/module';
 
 export default function Dashboard() {
