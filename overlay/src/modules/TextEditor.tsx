@@ -19,7 +19,7 @@ const flatten=(node:JSONContent):string=>typeof node?.text==='string'?node.text:
 
 export default function TextEditor(){
  const [ready,setReady]=useState(false);const [fullScreen,setFullScreen]=useState(false);
- const editor=useEditor({extensions:[StarterKit,Underline,Link.configure({openOnClick:false}),Table.configure({resizable:true}),TableRow,TableHeader,TableCell],content:'<p></p>',editorProps:{attributes:{class:'min-h-72 px-4 py-4 text-sm leading-7 text-slate-100 outline-none'}} ,onUpdate:({editor})=>{void db.settings.put({key,value:editor.getHTML()});}});
+ const editor=useEditor({immediatelyRender:false,extensions:[StarterKit,Underline,Link.configure({openOnClick:false}),Table.configure({resizable:true}),TableRow,TableHeader,TableCell],content:'<p></p>',editorProps:{attributes:{class:'min-h-72 px-4 py-4 text-sm leading-7 text-slate-100 outline-none'}} ,onUpdate:({editor})=>{void db.settings.put({key,value:editor.getHTML()});}});
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){if(typeof row?.value==='string'&&editor)editor.commands.setContent(row.value);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[editor]);
  const exportHtml=()=>{if(editor)downloadBlob(new Blob([editor.getHTML()],{type:'text/html;charset=utf-8'}),'document-nexus.html');};
  const exportPdf=()=>{if(!editor)return;const pdf=new jsPDF();const lines=pdf.splitTextToSize(editor.getText()||'Document Nexus',170);let y=20;for(const line of lines){if(y>280){pdf.addPage();y=20;}pdf.text(line,20,y);y+=7;}pdf.save('document-nexus.pdf');};
