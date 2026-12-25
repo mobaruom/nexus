@@ -5,7 +5,8 @@ Nexus est une application web personnelle organisée autour de 100 modules, avec
 ## Fonctionnalités
 
 - **Tableau de bord** : bibliothèque de modules, activation, ordre et taille des modules actifs.
-- **Notes rapides et bloc-notes** : espace de notes avec recherche, tags, épinglage, archivage, restauration et export Markdown.\n- **Édition** : éditeur riche (titres H1–H6, couleurs, surlignage, liens, images, tableaux, checklists, alignement, recherche/remplacement, commentaires et exports PDF/DOCX/HTML/Markdown), Markdown et éditeur par blocs avec menu `/` et glisser-déposer.
+- **Notes rapides et bloc-notes** : espace de notes avec recherche, tags, épinglage, archivage, restauration et export Markdown.
+- **Édition** : éditeur riche (titres H1–H6, couleurs, surlignage, liens, images, tableaux, checklists, alignement, recherche/remplacement, commentaires et exports PDF/DOCX/HTML/Markdown), Markdown et éditeur par blocs avec menu `/` et glisser-déposer.
 - **Code** : éditeur local avec coloration syntaxique Prism.
 - **Tableur** : classeur multi-feuilles, 26 colonnes, 1 000 lignes par feuille, formules, import et export CSV/XLSX.
 - **Données** : base personnalisable, import/export CSV, filtres, tableaux croisés et graphiques.
