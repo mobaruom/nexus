@@ -71,12 +71,15 @@ export function subscribeChanges(
 for (const table of db.tables) {
   const tableName = table.name;
   table.hook("creating").subscribe((primaryKey, row) => {
+    markSaving();
     broadcastChange(tableName, keyOf(primaryKey, row));
   });
   table.hook("updating").subscribe((_changes, primaryKey) => {
+    markSaving();
     broadcastChange(tableName, String(primaryKey));
   });
   table.hook("deleting").subscribe((primaryKey, row) => {
+    markSaving();
     broadcastChange(tableName, keyOf(primaryKey, row));
   });
 }
