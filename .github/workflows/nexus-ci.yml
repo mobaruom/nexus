@@ -17,26 +17,35 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Check source archive
+        with:
+          ref: main
+      - name: Check and extract source archive
+        id: archive
+        shell: bash
         run: |
+          set -euo pipefail
           test -f nexus.zip || { echo "nexus.zip is missing"; exit 1; }
           unzip -t nexus.zip
           mkdir -p workspace
           unzip -q nexus.zip -d workspace
-          test -f workspace/nexus/package.json
+          PACKAGE_JSON="$(find workspace -maxdepth 4 -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          test -n "$PACKAGE_JSON" || { echo "No package.json found in archive"; find workspace -maxdepth 3 -type f | head -80; exit 1; }
+          PROJECT_DIR="$(dirname "$PACKAGE_JSON")"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Project directory: $PROJECT_DIR"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
-        working-directory: workspace/nexus
+        working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm install
       - name: Run lint
-        working-directory: workspace/nexus
+        working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
       - name: Run tests
-        working-directory: workspace/nexus
+        working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm test
       - name: Build production bundle
-        working-directory: workspace/nexus
+        working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
