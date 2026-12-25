@@ -7,7 +7,7 @@ const cls='w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 te
 export default function GoalTool({moduleId='goals'}:ModuleProps){
  const key='module-data:'+moduleId;
  const [goals,setGoals]=useState<Goal[]>([]);const [title,setTitle]=useState('');const [target,setTarget]=useState('');const [deadline,setDeadline]=useState('');const [ready,setReady]=useState(false);
- useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){setGoals(Array.isArray(row?.value)?row.value as Goal[]:[]);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
+ useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){setGoals(Array.isArray(row?.value)?row.value as Goal[]:[]);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[key]);
  const persist=async(next:Goal[])=>{setGoals(next);await db.settings.put({key,value:next});};
  const add=async()=>{const t=Number(target);if(!title.trim()||!Number.isFinite(t)||t<=0)return;await persist([{id:uid(),title:title.trim(),target:t,current:0,deadline},...goals]);setTitle('');setTarget('');setDeadline('');};
  const update=(goal:Goal,delta:number)=>void persist(goals.map(g=>g.id===goal.id?{...g,current:Math.max(0,Math.min(g.target,g.current+delta))}:g));
