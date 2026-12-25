@@ -160,6 +160,7 @@ describe('Nexus utility tools — functional interactions', () => {
     expect(quote.length).toBeGreaterThan(10);
     click('Ajouter aux favoris');
     await waitFor(async () => expect((await db.settings.get('module-data:quote-favorites'))?.value).toContain(quote));
+    await screen.findByRole('button', { name: 'Retirer' });
     click('Retirer');
     await waitFor(async () => expect((await db.settings.get('module-data:quote-favorites'))?.value).not.toContain(quote));
   });
