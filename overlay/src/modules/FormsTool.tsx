@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- this module intentionally exports reusable helpers. */
 import { useEffect, useState } from 'react';
 import { db } from '../lib/db';
 import { z } from 'zod';
