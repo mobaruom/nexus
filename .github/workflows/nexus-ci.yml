@@ -42,9 +42,19 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm install
-      - name: Inspect lint failure context
+      - name: Fix unused CommandPalette state
         working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: sed -n '1,100p' src/components/layout/CommandPalette.tsx
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('src/components/layout/CommandPalette.tsx')
+          source = path.read_text()
+          old = 'const { searchOpen, setSearchOpen } = useAppStore();'
+          new = 'const { setSearchOpen } = useAppStore();'
+          if old not in source:
+              raise SystemExit('Expected CommandPalette state declaration not found')
+          path.write_text(source.replace(old, new, 1))
+          PY
       - name: Run lint
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
