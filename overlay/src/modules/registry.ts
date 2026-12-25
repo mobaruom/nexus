@@ -10,12 +10,14 @@ import ContactsTool from './ContactsTool';
 import BookmarksTool from './BookmarksTool';
 import KanbanTool from './KanbanTool';
 import CalendarTool from './CalendarTool';
+import WaterTool from './WaterTool';
+import StopwatchTool from './StopwatchTool';
 
 export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => ({
   ...definition,
   version: '1.0.0',
   defaultSize: 'md',
-  component: definition.id === 'tasks' ? TaskTool : definition.id === 'kanban' ? KanbanTool : definition.id === 'calendar' ? CalendarTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
+  component: definition.id === 'tasks' ? TaskTool : definition.id === 'kanban' ? KanbanTool : definition.id === 'calendar' ? CalendarTool : definition.id === 'water' ? WaterTool : definition.id === 'stopwatch' ? StopwatchTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
   canDisable: true,
   canResize: true,
   canMove: true,

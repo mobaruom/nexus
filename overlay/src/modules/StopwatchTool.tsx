@@ -1,0 +1,7 @@
+import { useEffect, useState } from 'react';
+function format(ms:number){const total=Math.floor(ms/1000);return String(Math.floor(total/3600)).padStart(2,'0')+':'+String(Math.floor(total%3600/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0')+'.'+String(Math.floor(ms%1000/100));}
+export default function StopwatchTool(){
+ const [elapsed,setElapsed]=useState(0);const [running,setRunning]=useState(false);const [laps,setLaps]=useState<number[]>([]);
+ useEffect(()=>{if(!running)return;const timer=window.setInterval(()=>setElapsed(v=>v+100),100);return()=>window.clearInterval(timer);},[running]);
+ return <div className="space-y-4 text-center"><p className="py-5 text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{format(elapsed)}</p><div className="flex justify-center gap-2"><button className="rounded-xl bg-indigo-500 px-5 py-2 text-sm text-white" onClick={()=>setRunning(v=>!v)}>{running?'Pause':'Démarrer'}</button><button className="rounded-xl border border-white/10 px-4 py-2 text-sm" onClick={()=>{setRunning(false);setElapsed(0);setLaps([]);}}>Réinitialiser</button><button className="rounded-xl border border-white/10 px-4 py-2 text-sm disabled:opacity-40" disabled={!running} onClick={()=>setLaps(v=>[elapsed,...v])}>Tour</button></div>{laps.length>0&&<div className="max-h-48 space-y-1 overflow-y-auto rounded-xl bg-white/[.03] p-3 text-left">{laps.map((lap,i)=><div key={i} className="flex justify-between text-xs text-slate-400"><span>Tour {laps.length-i}</span><span className="tabular-nums">{format(lap)}</span></div>)}</div>}</div>;
+}
