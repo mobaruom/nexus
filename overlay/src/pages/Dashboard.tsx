@@ -5,6 +5,8 @@ import { MODULE_REGISTRY } from '../modules/registry';
 import { MODULE_CATEGORIES } from '../modules/catalog';
 import { useModulesStore } from '../store/useModulesStore';
 import { db } from '../lib/db';
+import { exportDatabase } from '../lib/export';
+import { importDatabase } from '../lib/import';
 import type { ModuleSize } from '../types/module';
 
 export default function Dashboard() {
@@ -13,8 +15,8 @@ export default function Dashboard() {
   const [category, setCategory] = useState('tous');
   const [selected, setSelected] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState('');
-  const exportBackup = async () => { try { const tables: Record<string, unknown[]> = {}; for (const table of db.tables) tables[table.name] = await table.toArray(); const payload = { format: 'nexus-backup', version: 1, exportedAt: new Date().toISOString(), tables }; const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'nexus-backup.json'; a.click(); URL.revokeObjectURL(url); setBackupMessage('Sauvegarde JSON exportée.'); } catch (error) { setBackupMessage(error instanceof Error ? error.message : 'Export impossible.'); } };
-  const importBackup = async (file?: File) => { if (!file) return; try { const payload = JSON.parse(await file.text()) as { format?: string; version?: number; tables?: Record<string, unknown[]> }; if (payload.format !== 'nexus-backup' || payload.version !== 1 || !payload.tables || typeof payload.tables !== 'object') throw new Error('Fichier Nexus invalide.'); if (!window.confirm('Importer cette sauvegarde remplacera les données locales des tables présentes dans le fichier. Continuer ?')) return; const tables = db.tables; await db.transaction('rw', ...tables, async () => { for (const table of tables) { const records = payload.tables?.[table.name]; if (Array.isArray(records)) { await table.clear(); if (records.length) await table.bulkAdd(records as never[]); } } }); await load(); setBackupMessage('Sauvegarde importée avec succès.'); } catch (error) { setBackupMessage(error instanceof Error ? error.message : 'Import impossible.'); } };
+  const exportBackup = async () => { try { const json = await exportDatabase(); const blob = new Blob([json], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'nexus-backup.json'; a.click(); URL.revokeObjectURL(url); setBackupMessage('Sauvegarde JSON exportée.'); } catch (error) { setBackupMessage(error instanceof Error ? error.message : 'Export impossible.'); } };
+  const importBackup = async (file?: File) => { if (!file) return; try { const json = await file.text(); const payload = JSON.parse(json) as { version?: number; data?: Record<string, unknown[]> }; if (!payload.data || typeof payload.data !== 'object') throw new Error('Fichier de sauvegarde invalide.'); if (!window.confirm('Importer cette sauvegarde remplacera les données locales des tables présentes dans le fichier. Continuer ?')) return; await importDatabase(json); await load(); setBackupMessage('Sauvegarde importée avec succès.'); } catch (error) { setBackupMessage(error instanceof Error ? error.message : 'Import impossible.'); } };
   useEffect(() => { void (async () => { await load(); const existing = await db.modules.count(); if (!existing) { await db.modules.bulkAdd(MODULE_REGISTRY.map((m, order) => ({ id: m.id, enabled: order < 12, order, size: m.defaultSize, settings: {} }))); await load(); } })(); }, [load]);
   const enabled = useMemo(() => new Set(modules.filter(m => m.enabled).map(m => m.id)), [modules]);
   const filtered = useMemo(() => MODULE_REGISTRY.filter(m => (category === 'tous' || m.category === category) && `${m.name} ${m.description} ${m.keywords.join(' ')}`.toLowerCase().includes(query.toLowerCase())), [category, query]);
