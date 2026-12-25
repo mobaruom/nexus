@@ -65,6 +65,14 @@ jobs:
           find src -type f | wc -l
           echo "=== SOURCE TREE ==="
           find src -maxdepth 4 -type f | sort
+          echo "=== MODULE TYPES ==="
+          sed -n '1,240p' src/types/module.ts
+          echo "=== DASHBOARD ==="
+          sed -n '1,260p' src/pages/Dashboard.tsx
+          echo "=== MODULE STORE ==="
+          sed -n '1,240p' src/store/useModulesStore.ts
+          echo "=== DATABASE ==="
+          sed -n '1,260p' src/lib/db.ts
           echo "=== PACKAGE DEPENDENCIES ==="
           node -e "const p=require('./package.json'); console.log(JSON.stringify({dependencies:p.dependencies,devDependencies:p.devDependencies},null,2))"
           echo "=== PACKAGE SCRIPTS ==="
