@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Check, Menu, Search, Trash2, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
+import { subscribeChanges } from "../../lib/broadcast";
 import {
   clearNotices,
   listNotices,
@@ -71,8 +72,16 @@ export default function Topbar() {
     };
 
     window.addEventListener("nexus:notice", onNotice);
+    const unsubscribe = subscribeChanges((change) => {
+      if (change.table === "settings" && change.id === "nexus:notifications") {
+        void listNotices().then((items) => {
+          if (alive) setNotices(items);
+        });
+      }
+    });
     return () => {
       alive = false;
+      unsubscribe();
       window.removeEventListener("nexus:notice", onNotice);
       timers.current.forEach((timer) => window.clearTimeout(timer));
       timers.current.clear();
