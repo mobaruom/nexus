@@ -49,7 +49,7 @@ jobs:
       - name: Add Prism syntax highlighting dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
-          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^6.30.3' 'devDependencies.prettier=^3.6.2' 'scripts.format=prettier --write "src/**/*.{ts,tsx,css}" "vite.config.ts" "README.md" "package.json"' 'scripts.format:check=prettier --check "src/**/*.{ts,tsx,css}" "vite.config.ts" "README.md" "package.json"' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0' 'dependencies.@tiptap/extension-color=^2.11.5' 'dependencies.@tiptap/extension-text-style=^2.11.5' 'dependencies.@tiptap/extension-highlight=^2.11.5' 'dependencies.@tiptap/extension-text-align=^2.11.5' 'dependencies.@tiptap/extension-image=^2.11.5' 'dependencies.@tiptap/extension-task-list=^2.11.5' 'dependencies.@tiptap/extension-task-item=^2.11.5' 'devDependencies.vite-plugin-pwa=^0.21.1' 'devDependencies.vite=^6.4.1' 'devDependencies.vitest=^5.1.2' 'devDependencies.jsdom=^31.3.0' 'devDependencies.fake-indexeddb=^6.2.4' 'dependencies.zod=^4.6.7' 'dependencies.html2canvas=^1.4.1' 'overrides.unzipper=^0.12.5' 'overrides.uuid=^11.1.1'
+          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8' 'devDependencies.prettier=^3.6.2' 'scripts.format=prettier --write "src/**/*.{ts,tsx,css}" "vite.config.ts" "README.md" "package.json"' 'scripts.format:check=prettier --check "src/**/*.{ts,tsx,css}" "vite.config.ts" "README.md" "package.json"' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0' 'dependencies.@tiptap/extension-color=^2.11.5' 'dependencies.@tiptap/extension-text-style=^2.11.5' 'dependencies.@tiptap/extension-highlight=^2.11.5' 'dependencies.@tiptap/extension-text-align=^2.11.5' 'dependencies.@tiptap/extension-image=^2.11.5' 'dependencies.@tiptap/extension-task-list=^2.11.5' 'dependencies.@tiptap/extension-task-item=^2.11.5' 'devDependencies.vite-plugin-pwa=^0.21.1' 'devDependencies.vite=^6.4.1' 'devDependencies.vitest=^5.1.2' 'devDependencies.jsdom=^31.3.0' 'devDependencies.fake-indexeddb=^6.2.4' 'dependencies.zod=^4.6.7' 'dependencies.html2canvas=^1.4.1' 'overrides.unzipper=^0.12.5' 'overrides.uuid=^11.1.1'
           npm pkg delete dependencies.xlsx
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
@@ -59,7 +59,7 @@ jobs:
         run: npm audit fix || true
       - name: Audit production dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: npm audit --omit=dev --audit-level=moderate || true
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Report development dependency advisories
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
@@ -70,19 +70,6 @@ jobs:
             console.log(name + ' | ' + issue.severity + ' | ' + JSON.stringify(issue.fixAvailable));
           }
           JS
-      - name: Fix unused CommandPalette state
-        working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          path = Path('src/components/layout/CommandPalette.tsx')
-          source = path.read_text()
-          old = 'const { searchOpen, setSearchOpen } = useAppStore();'
-          new = 'const { setSearchOpen } = useAppStore();'
-          if old not in source:
-              raise SystemExit('Expected CommandPalette state declaration not found')
-          path.write_text(source.replace(old, new, 1))
-          PY
       - name: Format and verify source with Prettier
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
