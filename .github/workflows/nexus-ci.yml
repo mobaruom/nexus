@@ -128,6 +128,9 @@ jobs:
       - name: Run tests
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm test
+      - name: Run complete Nexus module suite
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: npx vitest run src/modules src/lib/db.test.ts src/store/useModulesStore.test.ts
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
