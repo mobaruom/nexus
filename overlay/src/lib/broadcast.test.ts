@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto';
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
