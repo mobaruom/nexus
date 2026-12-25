@@ -13,8 +13,12 @@ describe('Nexus spreadsheet interface', () => {
     render(<SpreadsheetTool />);
     const first = await screen.findByLabelText('Cellule A1');
     fireEvent.change(first, { target: { value: '10' } });
-    fireEvent.change(screen.getByLabelText('Cellule A2'), { target: { value: '15' } });
-    fireEvent.change(screen.getByLabelText('Cellule A3'), { target: { value: '=SOMME(A1:A2)' } });
+    const second = screen.getByLabelText('Cellule A2');
+    fireEvent.focus(second);
+    fireEvent.change(second, { target: { value: '15' } });
+    const third = screen.getByLabelText('Cellule A3');
+    fireEvent.focus(third);
+    fireEvent.change(third, { target: { value: '=SOMME(A1:A2)' } });
     await waitFor(() => expect(screen.getByText('25')).toBeTruthy(), { timeout: 5000 });
     await waitFor(async () => {
       const row = await db.settings.get('module-data:spreadsheet');
