@@ -54,8 +54,8 @@ La CI GitHub exécute les contrôles de formatage, ESLint, TypeScript, les tests
 
 ## Choix techniques et sécurité
 
-- React 19, TypeScript, Vite 6 et Tailwind CSS 4.
-- **React Router 6.30.x** pour rester sur la branche v6 demandée tout en utilisant une version corrective récente.
+- React 18.3, TypeScript, Vite 6 et Tailwind CSS 3.
+- **React Router 7.18.x**, version corrective actuelle, compatible avec les routes et composants utilisés par Nexus.
 - Zustand et Dexie / IndexedDB.
 - Les formulaires dynamiques valident les champs avec Zod 4 et exportent les réponses en CSV.
 - Les classeurs utilisent **ExcelJS** pour importer/exporter les fichiers XLSX ; le paquet historique `xlsx` a été écarté à cause de vulnérabilités connues dans les versions concernées.
