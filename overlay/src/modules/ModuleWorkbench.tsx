@@ -3,42 +3,54 @@ import { db } from '../lib/db';
 import type { ModuleProps } from '../types/module';
 
 type Entry = { id: string; title: string; content: string; createdAt: string; updatedAt: string };
-const makeId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const makeId = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+const field = 'w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-400';
+const button = 'rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-400 disabled:opacity-40';
+const num = (v: string, fallback = 0) => v.trim() && Number.isFinite(Number(v)) ? Number(v) : fallback;
+const euro = (v: number) => new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(v);
+
+function Tool({ id }: { id: string }) {
+  const [a,setA]=useState(''); const [b,setB]=useState(''); const [c,setC]=useState(''); const [result,setResult]=useState('');
+  const [text,setText]=useState(''); const [count,setCount]=useState(0); const [items,setItems]=useState('');
+  const [length,setLength]=useState(20); const [upper,setUpper]=useState(true); const [lower,setLower]=useState(true); const [digits,setDigits]=useState(true); const [symbols,setSymbols]=useState(false);
+  const out = result ? <div className="rounded-xl border border-indigo-400/20 bg-indigo-400/10 p-3 text-sm text-indigo-100 break-words">{result}</div> : null;
+  const input = (v:string,fn:(s:string)=>void,placeholder:string) => <input className={field} type="number" value={v} onChange={e=>fn(e.target.value)} placeholder={placeholder}/>;
+  const run = (label:string,fn:()=>void) => <button className={button} onClick={fn}>{label}</button>;
+
+  if(id==='word-counter'){
+    const words=text.trim()?text.trim().split(/\s+/u).length:0;
+    const sentences=text.split(/[.!?]+/u).filter(s=>s.trim()).length;
+    return <div className="space-y-3"><textarea className={field} rows={7} value={text} onChange={e=>setText(e.target.value)} placeholder="Saisissez votre texte…"/><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[['Mots',words],['Caractères',text.length],['Phrases',sentences],['Lecture',Math.ceil(words/200)+' min']].map(([k,v])=><div key={String(k)} className="rounded-xl bg-white/[.04] p-3"><div className="text-xl font-semibold">{v}</div><div className="text-xs text-slate-500">{k}</div></div>)}</div></div>;
+  }
+  if(id==='case-converter'){
+    const map:Record<string,(s:string)=>string>={uppercase:s=>s.toLocaleUpperCase('fr'),lowercase:s=>s.toLocaleLowerCase('fr'),title:s=>s.toLocaleLowerCase('fr').replace(/(^|[\s'-])\p{L}/gu,m=>m.toLocaleUpperCase('fr')),snake:s=>s.trim().replace(/[\s-]+/g,'_').toLowerCase(),kebab:s=>s.trim().replace(/[\s_]+/g,'-').toLowerCase()};
+    return <div className="space-y-3"><textarea className={field} rows={4} value={text} onChange={e=>setText(e.target.value)} placeholder="Texte à transformer…"/><select className={field} value={c} onChange={e=>setC(e.target.value)}>{Object.keys(map).map(k=><option key={k}>{k}</option>)}</select>{run('Transformer',()=>setResult(map[c||'uppercase'](text)))}{out}{result&&<button className="text-xs text-indigo-300" onClick={()=>void navigator.clipboard?.writeText(result)}>Copier</button>}</div>;
+  }
+  if(id==='passwords'){
+    const generate=()=>{const chars=(upper?'ABCDEFGHJKLMNPQRSTUVWXYZ':'')+(lower?'abcdefghijkmnopqrstuvwxyz':'')+(digits?'23456789':'')+(symbols?'!@#$%&*+-_=?':'');if(!chars){setResult('Choisissez au moins un type de caractère.');return;}const bytes=new Uint32Array(length);crypto.getRandomValues(bytes);setResult(Array.from(bytes,n=>chars[n%chars.length]).join(''));};
+    return <div className="space-y-3"><label className="text-xs text-slate-400">Longueur : {length}</label><input type="range" min="8" max="64" value={length} onChange={e=>setLength(Number(e.target.value))} className="w-full"/><div className="grid grid-cols-2 gap-2">{[['Majuscules',upper,setUpper],['Minuscules',lower,setLower],['Chiffres',digits,setDigits],['Symboles',symbols,setSymbols]].map(([label,value,setter])=><label key={String(label)} className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={Boolean(value)} onChange={e=>(setter as (v:boolean)=>void)(e.target.checked)}/>{label}</label>)}</div>{run('Générer',generate)}{out}{result&&<button className="text-xs text-indigo-300" onClick={()=>void navigator.clipboard?.writeText(result)}>Copier</button>}</div>;
+  }
+  if(id==='calculator') return <div className="space-y-3">{input(a,setA,'Premier nombre')}<select className={field} value={c} onChange={e=>setC(e.target.value)}><option value="">Opération</option><option value="+">Addition</option><option value="-">Soustraction</option><option value="*">Multiplication</option><option value="/">Division</option></select>{input(b,setB,'Deuxième nombre')}{run('Calculer',()=>{const x=num(a),y=num(b);if(!a||!b||!c){setResult('Renseignez les deux nombres et une opération.');return;}if(c==='/'&&y===0){setResult('Division par zéro impossible.');return;}setResult(String(c==='+'?x+y:c==='-'?x-y:c==='*'?x*y:x/y));})}{out}</div>;
+  if(id==='bmi') return <div className="space-y-3">{input(a,setA,'Poids en kg')}{input(b,setB,'Taille en cm')}{run('Calculer mon IMC',()=>{const h=num(b)/100,w=num(a);if(h<=0||w<=0){setResult('Renseignez un poids et une taille valides.');return;}const v=w/(h*h);setResult('IMC : '+v.toFixed(1)+' — '+(v<18.5?'Insuffisance pondérale':v<25?'Corpulence dite normale':v<30?'Surpoids':'Obésité'));})}{out}<p className="text-xs text-slate-500">Indicateur général, pas un diagnostic médical.</p></div>;
+  if(id==='loan') return <div className="space-y-3">{input(a,setA,'Capital emprunté (€)')}{input(b,setB,'Taux annuel (%)')}{input(c,setC,'Durée en années')}{run('Calculer',()=>{const p=num(a),r=num(b)/1200,n=num(c)*12;if(p<=0||n<=0||num(b)<0){setResult('Vérifiez les valeurs.');return;}const m=r===0?p/n:p*r/(1-Math.pow(1+r,-n));setResult('Mensualité : '+euro(m)+' · Total : '+euro(m*n));})}{out}</div>;
+  if(id==='interest') return <div className="space-y-3">{input(a,setA,'Capital initial (€)')}{input(b,setB,'Taux annuel (%)')}{input(c,setC,'Durée en années')}{run('Calculer',()=>{const p=num(a),r=num(b)/100,n=num(c);if(p<0||r<0||n<=0){setResult('Vérifiez les valeurs.');return;}setResult('Capital final : '+euro(p*Math.pow(1+r,n))+' · Intérêts : '+euro(p*(Math.pow(1+r,n)-1)));})}{out}</div>;
+  if(id==='converter') return <div className="space-y-3">{input(a,setA,'Valeur à convertir')}<select className={field} value={c} onChange={e=>setC(e.target.value)}>{[['km-mi','km → miles'],['mi-km','miles → km'],['kg-lb','kg → livres'],['lb-kg','livres → kg'],['c-f','°C → °F'],['f-c','°F → °C'],['l-ml','litres → ml'],['h-min','heures → minutes']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>{run('Convertir',()=>{const v=num(a);const f:Record<string,(n:number)=>number>={'km-mi':n=>n*.621371,'mi-km':n=>n/.621371,'kg-lb':n=>n*2.20462,'lb-kg':n=>n/2.20462,'c-f':n=>n*9/5+32,'f-c':n=>(n-32)*5/9,'l-ml':n=>n*1000,'h-min':n=>n*60};setResult((f[c]||((n:number)=>n))(v).toLocaleString('fr-FR',{maximumFractionDigits:4}));})}{out}</div>;
+  if(id==='random'||id==='dice') return <div className="space-y-3">{input(a,setA,id==='dice'?'Nombre de dés':'Minimum')}{input(b,setB,id==='dice'?'Nombre de faces':'Maximum')}{id==='random'&&input(c,setC,'Quantité (facultatif)')}{run(id==='dice'?'Lancer les dés':'Générer',()=>{const min=id==='dice'?1:num(a,1),max=id==='dice'?num(b,6):num(b,100),qty=id==='dice'?Math.max(1,Math.min(20,num(a,1))):Math.max(1,Math.min(50,num(c,1)));if(max<min){setResult('La borne maximale doit être supérieure à la borne minimale.');return;}const values=Array.from({length:qty},()=>Math.floor(Math.random()*(max-min+1))+min);setResult(values.join(' · ')+' | Total : '+values.reduce((s,n)=>s+n,0));})}{out}</div>;
+  if(id==='draw') return <div className="space-y-3"><textarea className={field} rows={5} value={items} onChange={e=>setItems(e.target.value)} placeholder="Une option par ligne…"/>{run('Tirer au sort',()=>{const list=items.split('\n').map(s=>s.trim()).filter(Boolean);setResult(list.length?list[Math.floor(Math.random()*list.length)]:'Ajoutez au moins une option.');})}{out}</div>;
+  if(id==='counter') return <div className="flex items-center justify-center gap-5 py-5"><button className="rounded-xl border border-white/10 px-4 py-3 text-xl" onClick={()=>setCount(n=>n-1)}>−</button><span className="min-w-16 text-center text-4xl font-semibold tabular-nums">{count}</span><button className="rounded-xl border border-white/10 px-4 py-3 text-xl" onClick={()=>setCount(n=>n+1)}>+</button><button className="text-xs text-slate-500" onClick={()=>setCount(0)}>Réinitialiser</button></div>;
+  if(id==='lorem') return <div className="space-y-3">{input(a,setA,'Nombre de paragraphes')}{run('Générer',()=>{const p=['Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.','Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.','Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.'];setResult(Array.from({length:Math.max(1,Math.min(20,num(a,3)))},(_,i)=>p[i%p.length]).join('\n\n'));})}{out}</div>;
+  return null;
+}
 
 export default function ModuleWorkbench({ moduleId = 'notes' }: ModuleProps) {
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [query, setQuery] = useState('');
-  const [ready, setReady] = useState(false);
-  const storageKey = `module-data:${moduleId}`;
-  useEffect(() => {
-    let alive = true;
-    db.settings.get(storageKey).then(row => {
-      if (!alive) return;
-      const value = row?.value;
-      setEntries(Array.isArray(value) ? value as Entry[] : []);
-      setReady(true);
-    }).catch(() => setReady(true));
-    return () => { alive = false; };
-  }, [storageKey]);
-  const save = async (next: Entry[]) => {
-    setEntries(next);
-    await db.settings.put({ key: storageKey, value: next });
-  };
-  const visible = useMemo(() => entries.filter(item => `${item.title} ${item.content}`.toLowerCase().includes(query.toLowerCase())), [entries, query]);
-  const add = async () => {
-    if (!title.trim() && !content.trim()) return;
-    const now = new Date().toISOString();
-    await save([{ id: makeId(), title: title.trim() || 'Sans titre', content: content.trim(), createdAt: now, updatedAt: now }, ...entries]);
-    setTitle(''); setContent('');
-  };
-  const remove = (id: string) => { void save(entries.filter(item => item.id !== id)); };
-  if (!ready) return <p className="text-sm text-slate-500">Chargement des données…</p>;
-  return <div className="space-y-4">
-    <div className="grid gap-2"><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Titre" aria-label="Titre" className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-sm outline-none focus:border-indigo-400"/><textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Ajouter une note ou un élément…" aria-label="Contenu" rows={3} className="resize-y rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-sm outline-none focus:border-indigo-400"/><div className="flex justify-end"><button onClick={() => void add()} className="rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-400">Ajouter</button></div></div>
-    <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher dans ce module…" aria-label="Rechercher" className="w-full rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-sm outline-none focus:border-indigo-400"/>
-    {visible.length === 0 ? <div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-slate-500">Aucun élément. Ajoutez votre premier contenu.</div> : <ul className="space-y-2">{visible.map(item => <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-200">{item.title}</p>{item.content && <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-400">{item.content}</p>}<p className="mt-2 text-[10px] text-slate-600">{new Date(item.updatedAt).toLocaleString('fr-FR')}</p></div><button onClick={() => remove(item.id)} aria-label={`Supprimer ${item.title}`} className="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-400/10">Supprimer</button></li>)}</ul>}
-    <p className="text-[11px] text-slate-600">Stockage local sur cet appareil · {entries.length} élément(s)</p>
-  </div>;
+  const [entries,setEntries]=useState<Entry[]>([]); const [title,setTitle]=useState(''); const [content,setContent]=useState(''); const [query,setQuery]=useState(''); const [ready,setReady]=useState(false);
+  const storageKey='module-data:'+moduleId;
+  useEffect(()=>{let alive=true;db.settings.get(storageKey).then(row=>{if(!alive)return;setEntries(Array.isArray(row?.value)?row.value as Entry[]:[]);setReady(true);}).catch(()=>setReady(true));return()=>{alive=false;};},[storageKey]);
+  const save=async(next:Entry[])=>{setEntries(next);await db.settings.put({key:storageKey,value:next});};
+  const visible=useMemo(()=>entries.filter(item=>(item.title+' '+item.content).toLowerCase().includes(query.toLowerCase())),[entries,query]);
+  const add=async()=>{if(!title.trim()&&!content.trim())return;const now=new Date().toISOString();await save([{id:makeId(),title:title.trim()||'Sans titre',content:content.trim(),createdAt:now,updatedAt:now},...entries]);setTitle('');setContent('');};
+  if(!ready)return <p className="text-sm text-slate-500">Chargement des données…</p>;
+  const specialized=<Tool id={moduleId}/>;
+  if(specialized)return specialized;
+  return <div className="space-y-4"><div className="grid gap-2"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Titre" aria-label="Titre" className={field}/><textarea value={content} onChange={e=>setContent(e.target.value)} placeholder="Ajouter une note ou un élément…" aria-label="Contenu" rows={3} className={field}/><div className="flex justify-end"><button onClick={()=>void add()} className={button}>Ajouter</button></div></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher dans ce module…" aria-label="Rechercher" className={field}/>{visible.length===0?<div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-slate-500">Aucun élément. Ajoutez votre premier contenu.</div>:<ul className="space-y-2">{visible.map(item=><li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-200">{item.title}</p>{item.content&&<p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-400">{item.content}</p>}<p className="mt-2 text-[10px] text-slate-600">{new Date(item.updatedAt).toLocaleString('fr-FR')}</p></div><button onClick={()=>void save(entries.filter(entry=>entry.id!==item.id))} aria-label={'Supprimer '+item.title} className="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-400/10">Supprimer</button></li>)}</ul>}<p className="text-[11px] text-slate-600">Stockage local sur cet appareil · {entries.length} élément(s)</p></div>;
 }
