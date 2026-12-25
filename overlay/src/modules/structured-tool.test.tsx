@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../lib/db';
 import StructuredTool from './StructuredTool';
 
 describe('Nexus structured planning tools', () => {
   beforeEach(async () => { await db.delete(); await db.open(); });
-  afterEach(async () => { await db.delete(); });
+  afterEach(async () => { cleanup(); await db.delete(); });
 
   it('creates a routine and persists completed checklist steps', async () => {
     render(<StructuredTool moduleId="routine" />);
