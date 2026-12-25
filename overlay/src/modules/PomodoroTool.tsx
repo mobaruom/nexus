@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { db } from '../lib/db';
-import type { ModuleProps } from '../types/module';
 const key='module-data:pomodoro';
 const format=(s:number)=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-export default function PomodoroTool(_props:ModuleProps){
+export default function PomodoroTool(){
  const [mode,setMode]=useState<'focus'|'break'>('focus');const [minutes,setMinutes]=useState(25);const [remaining,setRemaining]=useState(1500);const [running,setRunning]=useState(false);const [history,setHistory]=useState<string[]>([]);const [ready,setReady]=useState(false);
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){const list=Array.isArray(row?.value)?row.value as string[]:[];setHistory(list);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
  useEffect(()=>{if(!running)return;if(remaining<=0){setRunning(false);const next=[new Date().toISOString(),...history].slice(0,30);setHistory(next);void db.settings.put({key,value:next});return;}const timer=window.setTimeout(()=>setRemaining(v=>v-1),1000);return()=>window.clearTimeout(timer);},[running,remaining,history]);

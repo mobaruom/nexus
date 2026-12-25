@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../lib/db';
-import type { ModuleProps } from '../types/module';
 
 type Task = { id: string; title: string; description: string; status: 'todo'|'doing'|'done'; priority: 'basse'|'moyenne'|'haute'; dueDate: string; tags: string[]; createdAt: string };
 const key = 'module-data:tasks';
 const id = () => globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random().toString(36).slice(2);
 const inputClass = 'w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-400';
 
-export default function TaskTool(_props: ModuleProps) {
+export default function TaskTool() {
   const [tasks,setTasks] = useState<Task[]>([]);
   const [title,setTitle] = useState('');
   const [description,setDescription] = useState('');

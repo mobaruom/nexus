@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../lib/db';
-import type { ModuleProps } from '../types/module';
 type Habit={id:string;name:string;checks:string[]};
 const key='module-data:habits';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const id=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random().toString(36).slice(2);
-export default function HabitTool(_props:ModuleProps){
+export default function HabitTool(){
  const [habits,setHabits]=useState<Habit[]>([]);const [name,setName]=useState('');const [ready,setReady]=useState(false);const date=today();
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){setHabits(Array.isArray(row?.value)?row.value as Habit[]:[]);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
  const persist=async(next:Habit[])=>{setHabits(next);await db.settings.put({key,value:next});};
