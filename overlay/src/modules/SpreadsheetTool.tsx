@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { HyperFormula } from 'hyperformula';
 import ExcelJS from 'exceljs';
 import Papa from 'papaparse';
@@ -36,6 +36,7 @@ const action = 'rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-sla
 
 export default function SpreadsheetTool() {
   const [sheets, setSheets] = useState<Sheet[]>([emptySheet('Feuille 1')]);
+  const sheetsRef = useRef(sheets);
   const [activeId, setActiveId] = useState('');
   const [activeCell, setActiveCell] = useState('A1');
   const [ready, setReady] = useState(false);
@@ -54,10 +55,13 @@ export default function SpreadsheetTool() {
       if (!alive) return;
       const saved = row?.value as Workbook | undefined;
       if (Array.isArray(saved?.sheets) && saved.sheets.length) {
-        setSheets(saved.sheets.map(sheet => ({ ...sheet, styles: sheet.styles ?? {} })));
+        const loadedSheets = saved.sheets.map(sheet => ({ ...sheet, styles: sheet.styles ?? {} }));
+        sheetsRef.current = loadedSheets;
+        setSheets(loadedSheets);
         setActiveId(saved.sheets[0].id);
       } else {
         const first = emptySheet('Feuille 1');
+        sheetsRef.current = [first];
         setSheets([first]);
         setActiveId(first.id);
       }
@@ -86,12 +90,14 @@ export default function SpreadsheetTool() {
   const currentStyle = active?.styles?.[cellKey(activeRow, activeCol)] ?? {};
 
   const persist = async (next: Sheet[]) => {
+    sheetsRef.current = next;
     setSheets(next);
     await db.settings.put({ key, value: { sheets: next } });
   };
   const updateCell = (row: number, col: number, value: string) => {
     if (!active) return;
-    void persist(sheets.map(sheet => sheet.id === active.id ? { ...sheet, cells: { ...sheet.cells, [cellKey(row, col)]: value } } : sheet));
+    const currentSheets = sheetsRef.current;
+    void persist(currentSheets.map(sheet => sheet.id === active.id ? { ...sheet, cells: { ...sheet.cells, [cellKey(row, col)]: value } } : sheet));
   };
   const updateStyle = (patch: Partial<CellStyle>) => {
     if (!active) return;
