@@ -26,7 +26,7 @@ function formatNoticeTime(value: string) {
 
 
 export default function Topbar() {
-  const { setSidebarOpen, setSearchOpen } = useAppStore();
+  const { setSidebarOpen } = useAppStore();
   const location = useLocation();
   const navigate = useNavigate();
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -119,7 +119,6 @@ export default function Topbar() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
-              setSearchOpen(true);
               navigate("/search");
             }}
             className="flex items-center gap-2 rounded-xl border border-white/[.08] bg-white/[.03] px-3 py-2 text-xs text-slate-400 hover:bg-white/[.06]"
