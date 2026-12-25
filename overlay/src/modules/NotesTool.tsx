@@ -23,7 +23,17 @@ export default function NotesTool({ moduleId = 'notes' }: ModuleProps) {
     let alive = true;
     db.settings.get(key).then(row => {
       if (!alive) return;
-      setNotes(Array.isArray(row?.value) ? row.value as Note[] : []);
+      const saved = Array.isArray(row?.value) ? row.value as Partial<Note>[] : [];
+      setNotes(saved.map(note => ({
+        id: note.id ?? uid(),
+        title: note.title ?? 'Sans titre',
+        content: note.content ?? '',
+        tags: Array.isArray(note.tags) ? note.tags : [],
+        pinned: note.pinned === true,
+        archived: note.archived === true,
+        createdAt: note.createdAt ?? new Date().toISOString(),
+        updatedAt: note.updatedAt ?? note.createdAt ?? new Date().toISOString(),
+      })));
       setReady(true);
     }).catch(() => setReady(true));
     return () => { alive = false; };
