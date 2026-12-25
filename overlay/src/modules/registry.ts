@@ -53,7 +53,7 @@ import FilterTool from './FilterTool';
 import PivotTool from './PivotTool';
 import AlarmTool from './AlarmTool';
 
-const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
+const MissingTool: ModuleManifest['component'] = ({ moduleId }) => {\n  throw new Error('Aucun outil enregistré pour le module : ' + String(moduleId ?? 'inconnu'));\n};\n\nconst bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
   const Bound: ModuleManifest['component'] = () => createElement(Base, { moduleId: id });
   Bound.displayName = `${id.replace(/(^|-)([a-z])/g, match => match.replace('-', '').toUpperCase())}Module`;
   return Bound;
@@ -109,7 +109,7 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : definition.id === 'habits' ? HabitTool
     : ['goals', 'savings'].includes(definition.id) ? GoalTool
     : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool
-    : ModuleWorkbench;
+    : MissingTool;
 
   return {
     ...definition,
