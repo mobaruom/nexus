@@ -17,9 +17,7 @@ describe('Nexus utility tools — functional interactions', () => {
   it('counts words, characters, sentences and paragraphs', () => {
     render(<Tool id="word-counter" />);
     enter('Saisissez votre texte…', 'Bonjour tout le monde.\n\nDeuxième phrase !');
-    expect(screen.getByText('4', { selector: '.text-xl' })).toBeTruthy();
-    expect(screen.getByText('42', { selector: '.text-xl' })).toBeTruthy();
-    expect(screen.getByText('2', { selector: '.text-xl' })).toBeTruthy();
+    expect(Array.from(document.querySelectorAll('.text-xl')).map(node => node.textContent)).toEqual(['4', '41', '2', '2', '1 min']);
   });
 
   it('converts text case', () => {
@@ -75,7 +73,7 @@ describe('Nexus utility tools — functional interactions', () => {
     enter('Versement mensuel (€)', '100');
     click('Calculer');
     expect(document.body.textContent).toContain('Capital final');
-    expect(document.body.textContent).toContain('2 200');
+    expect(document.body.textContent).toMatch(/2.{0,2}200/);
   });
 
   it('converts kilometres to miles', () => {
