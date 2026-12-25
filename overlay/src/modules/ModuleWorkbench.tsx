@@ -31,7 +31,7 @@ export function Tool({ id }: { id: string }) {
   const run = (label:string,fn:()=>void) => <button className={button} onClick={fn}>{label}</button>;
 
   if(id==='word-counter'){
-    const words=text.trim()?text.trim().split(/\s+/u).length:0;
+    const words=text.trim()?(text.trim().match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)??[]).length:0;
     const sentences=text.split(/[.!?]+/u).filter(s=>s.trim()).length;
     const paragraphs=text.split(/\n\s*\n/u).filter(s=>s.trim()).length;
     return <div className="space-y-3"><textarea className={field} rows={7} value={text} onChange={e=>setText(e.target.value)} placeholder="Saisissez votre texte…"/><div className="grid grid-cols-2 sm:grid-cols-5 gap-2">{[['Mots',words],['Caractères',text.length],['Phrases',sentences],['Paragraphes',paragraphs],['Lecture',Math.ceil(words/200)+' min']].map(([label,value])=><div key={String(label)} className="rounded-xl bg-white/[.04] p-3"><div className="text-xl font-semibold">{value}</div><div className="text-xs text-slate-500">{label}</div></div>)}</div></div>;
