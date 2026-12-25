@@ -68,7 +68,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
       for (const record of candidates) {
         const searchable = flattenSearchable(record).toLocaleLowerCase('fr');
         if (!searchable.includes(needle)) continue;
-        const id = String(record.id ?? record.key ?? record.moduleKey ?? row.key ?? '');
+        const id = String(record.id ?? findNestedString(record, ['id']) ?? record.key ?? record.moduleKey ?? row.key ?? '');
         const label = findNestedString(record, ['title', 'name', 'word', 'label', 'task', 'idea', 'book']) ?? id ?? table.name;
         results.push({ table: table.name, id, label: label || table.name, record });
       }
