@@ -145,6 +145,41 @@ jobs:
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
+      - name: Capture real application screenshots
+        continue-on-error: true
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          mkdir -p artifacts
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/nexus-visual-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ -o /tmp/nexus-visual-preview.html; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+          page.on('pageerror', error => console.error('PAGE_ERROR:', error.message));
+          await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+          await page.getByText('Tout commence ici.').waitFor({ timeout: 30000 });
+          await page.screenshot({ path: 'artifacts/nexus-dashboard.png', fullPage: true });
+          await page.goto('http://127.0.0.1:4173/module/quick-notes', { waitUntil: 'networkidle', timeout: 60000 });
+          await page.getByRole('heading', { name: 'Notes rapides' }).waitFor({ timeout: 30000 });
+          await page.screenshot({ path: 'artifacts/nexus-quick-notes.png', fullPage: true });
+          await browser.close();
+          JS
+      - name: Upload visual preview screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-visual-preview
+          path: ${{ steps.archive.outputs.project_dir }}/artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Smoke test production preview
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
