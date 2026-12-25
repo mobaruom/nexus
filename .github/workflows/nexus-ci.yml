@@ -42,6 +42,9 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm install
+      - name: Inspect lint failure context
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: sed -n '1,100p' src/components/layout/CommandPalette.tsx
       - name: Run lint
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
