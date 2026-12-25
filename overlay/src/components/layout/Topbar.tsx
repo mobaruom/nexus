@@ -52,6 +52,7 @@ export default function Topbar() {
 
   useEffect(() => {
     let alive = true;
+    const timerMap = timers.current;
     void listNotices().then((items) => {
       if (alive) setNotices(items);
     });
@@ -66,9 +67,9 @@ export default function Topbar() {
       setToasts((current) => [notice, ...current].slice(0, 4));
       const timer = window.setTimeout(() => {
         setToasts((current) => current.filter((item) => item.id !== notice.id));
-        timers.current.delete(notice.id);
+        timerMap.delete(notice.id);
       }, 5000);
-      timers.current.set(notice.id, timer);
+      timerMap.set(notice.id, timer);
     };
 
     window.addEventListener("nexus:notice", onNotice);
@@ -83,8 +84,8 @@ export default function Topbar() {
       alive = false;
       unsubscribe();
       window.removeEventListener("nexus:notice", onNotice);
-      timers.current.forEach((timer) => window.clearTimeout(timer));
-      timers.current.clear();
+      timerMap.forEach((timer) => window.clearTimeout(timer));
+      timerMap.clear();
     };
   }, []);
 
