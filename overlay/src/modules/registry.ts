@@ -112,7 +112,7 @@ const bindModuleComponent = (id: string, Base: ModuleManifest['component']): Mod
         unsubscribe();
         if (timer) clearTimeout(timer);
       };
-    }, [id]);
+    }, []);
     return createElement('div', { 'data-module-id': id }, createElement(Suspense, { key: revision, fallback: createElement('p', { 'data-module-loading': id, className: 'text-sm text-slate-500' }, 'Chargement du module…') }, createElement(Base, { moduleId: id })));
   };
   Bound.displayName = `${id.replace(/(^|-)([a-z])/g, match => match.replace('-', '').toUpperCase())}Module`;
