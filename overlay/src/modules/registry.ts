@@ -54,7 +54,7 @@ import AlarmTool from './AlarmTool';
 
 const bindModuleComponent = (id: string, Base: ModuleManifest['component']): ModuleManifest['component'] => {
   const Bound: ModuleManifest['component'] = () => createElement(Base, { moduleId: id });
-  Bound.displayName = `${id.replace(/(^|-)([a-z])/g, (_, _dash, letter) => letter.toUpperCase())}Module`;
+  Bound.displayName = `${id.replace(/(^|-)([a-z])/g, match => match.replace('-', '').toUpperCase())}Module`;
   return Bound;
 };
 
