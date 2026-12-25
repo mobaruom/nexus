@@ -22,12 +22,13 @@ import SpreadsheetTool from './SpreadsheetTool';
 import StructuredTool from './StructuredTool';
 import BreathingTool from './BreathingTool';
 import MeditationTool from './MeditationTool';
+import TimerTool from './TimerTool';
 
 export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => ({
   ...definition,
   version: '1.0.0',
   defaultSize: 'md',
-  component: definition.id === 'tasks' ? TaskTool : definition.id === 'kanban' ? KanbanTool : definition.id === 'calendar' ? CalendarTool : definition.id === 'water' ? WaterTool : definition.id === 'stopwatch' ? StopwatchTool : definition.id === 'flashcards' ? FlashcardsTool : definition.id === 'vocabulary' ? VocabularyTool : definition.id === 'quiz' ? QuizTool : definition.id === 'word' ? TextEditor : definition.id === 'markdown' ? MarkdownEditor : definition.id === 'block-editor' ? BlockEditor : definition.id === 'spreadsheet' ? SpreadsheetTool : definition.id === 'breathing' ? BreathingTool : definition.id === 'meditation' ? MeditationTool : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal'].includes(definition.id) ? StructuredTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
+  component: definition.id === 'tasks' ? TaskTool : definition.id === 'kanban' ? KanbanTool : definition.id === 'calendar' ? CalendarTool : definition.id === 'water' ? WaterTool : ['stopwatch','activity'].includes(definition.id) ? StopwatchTool : definition.id === 'flashcards' ? FlashcardsTool : definition.id === 'vocabulary' ? VocabularyTool : definition.id === 'quiz' ? QuizTool : definition.id === 'word' ? TextEditor : definition.id === 'markdown' ? MarkdownEditor : definition.id === 'block-editor' ? BlockEditor : definition.id === 'spreadsheet' ? SpreadsheetTool : definition.id === 'breathing' ? BreathingTool : definition.id === 'meditation' ? MeditationTool : definition.id === 'timer' ? TimerTool : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal'].includes(definition.id) ? StructuredTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
   canDisable: true,
   canResize: true,
   canMove: true,
