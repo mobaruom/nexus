@@ -158,7 +158,7 @@ describe('Nexus utility tools — functional interactions', () => {
     click('Une citation au hasard');
     const quote = document.querySelector('.whitespace-pre-wrap')?.textContent ?? '';
     expect(quote.length).toBeGreaterThan(10);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Ajouter aux favoris' })).not.toBeDisabled());
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Ajouter aux favoris' }) as HTMLButtonElement).disabled).toBe(false));
     click('Ajouter aux favoris');
     await waitFor(async () => expect((await db.settings.get('module-data:quote-favorites'))?.value).toContain(quote));
     await screen.findByRole('button', { name: 'Retirer' });
