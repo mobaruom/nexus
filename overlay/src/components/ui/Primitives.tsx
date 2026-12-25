@@ -108,7 +108,7 @@ export function DropdownMenu({ trigger, items }: { trigger: ReactNode; items: { 
 
 export function Command({ items, placeholder = 'Rechercher une commande…', onSelect }: { items: { label: string; description?: string; value: string }[]; placeholder?: string; onSelect: (value: string) => void }) {
   const [query, setQuery] = useState('');
-  const visible = useMemo(() => items.filter(item => (item.label + ' ' + (item.description ?? '')).toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr')), [items, query]);
+  const visible = useMemo(() => items.filter(item => (item.label + ' ' + (item.description ?? '')).toLocaleLowerCase('fr').includes(query.toLocaleLowerCase('fr'))), [items, query]);
   return <div className="w-full space-y-2 rounded-xl border border-white/10 bg-slate-950 p-2">
     <input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder={placeholder} aria-label={placeholder} className={control} />
     <div role="listbox" className="max-h-64 overflow-auto">
