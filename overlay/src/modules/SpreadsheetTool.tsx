@@ -12,7 +12,7 @@ const letters=Array.from({length:COLS},(_,i)=>String.fromCharCode(65+i));
 const columnIndex=(name:string)=>{let n=0;for(const c of name)n=n*26+c.charCodeAt(0)-64;return n-1;};
 const translate=(value:string)=>value.replace(/SOMME\(/gi,'SUM(').replace(/MOYENNE\(/gi,'AVERAGE(').replace(/SI\(/gi,'IF(').replace(/RECHERCHEV\(/gi,'VLOOKUP(');
 const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random().toString(36).slice(2);
-const toExcelFormula=(formula:string)=>formula.replace(/SOMME\\.SI/gi,'SUMIF').replace(/NB\\.SI/gi,'COUNTIF').replace(/SOMME/gi,'SUM').replace(/MOYENNE/gi,'AVERAGE').replace(/NB/gi,'COUNT').replace(/SI/gi,'IF').replace(/ET/gi,'AND').replace(/OU/gi,'OR').replace(/RECHERCHEV/gi,'VLOOKUP').replace(/;/g,',');
+const toExcelFormula=(formula:string)=>formula.replace(/SOMME\.SI/gi,'SUMIF').replace(/NB\.SI/gi,'COUNTIF').replace(/SOMME/gi,'SUM').replace(/MOYENNE/gi,'AVERAGE').replace(/NB/gi,'COUNT').replace(/SI/gi,'IF').replace(/ET/gi,'AND').replace(/OU/gi,'OR').replace(/RECHERCHEV/gi,'VLOOKUP').replace(/;/g,',');
 const toFrenchFormula=(formula:string)=>formula.replace(/SUMIF/gi,'SOMME.SI').replace(/COUNTIF/gi,'NB.SI').replace(/AVERAGE/gi,'MOYENNE').replace(/SUM/gi,'SOMME').replace(/COUNT/gi,'NB').replace(/IF/gi,'SI').replace(/AND/gi,'ET').replace(/OR/gi,'OU').replace(/VLOOKUP/gi,'RECHERCHEV').replace(/,/g,';');
 const emptySheet=(name:string):Sheet=>({id:uid(),name,cells:{}});
 export default function SpreadsheetTool(){
