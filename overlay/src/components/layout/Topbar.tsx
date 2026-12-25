@@ -6,6 +6,7 @@ import {
   clearNotices,
   listNotices,
   markNoticeRead,
+  markAllNoticesRead,
   type Notice,
 } from "../../lib/notifications";
 
@@ -98,9 +99,7 @@ export default function Topbar() {
   };
 
   const markAllRead = async () => {
-    await Promise.all(
-      notices.filter((notice) => !notice.read).map((notice) => markNoticeRead(notice.id)),
-    );
+    await markAllNoticesRead();
     setNotices((current) => current.map((notice) => ({ ...notice, read: true })));
   };
 
