@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../lib/db';
 type SearchEntry={table:string;key:string;content:string};
-const collect=async():Promise<SearchEntry[]>=>{const entries:SearchEntry[]=[];for(const table of db.tables){const rows=await table.toArray() as Record<string,unknown>[];for(const row of rows){const key=String(row.id??row.key??'');if(table.name==='settings'&&['module-data:files','module-data:photos','module-data:voice-notes'].includes(String(row.key)))continue;entries.push({table:table.name,key,content:JSON.stringify(row)});}}return entries;};
+const collect=async():Promise<SearchEntry[]>=>{const entries:SearchEntry[]=[];for(const table of db.tables){const rows=await table.toArray() as Record<string,unknown>[];for(const row of rows){const key=String(row.id??row.key??'');if(table.name==='settings'&&['module-data:files','module-data:photos','module-data:voice-notes','module-data:capture'].includes(String(row.key)))continue;const content=JSON.stringify(row,(field,value)=>/^(dataUrl|image|audio|blob|base64|binary)$/i.test(field)?undefined:value);entries.push({table:table.name,key,content});}}return entries;};
 export default function SearchTool(){
  const [index,setIndex]=useState<SearchEntry[]>([]);const [query,setQuery]=useState('');const [ready,setReady]=useState(false);
  useEffect(()=>{let alive=true;collect().then(rows=>{if(alive){setIndex(rows);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
