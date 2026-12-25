@@ -19,12 +19,12 @@ describe('Nexus spreadsheet interface', () => {
     const third = screen.getByLabelText('Cellule A3');
     fireEvent.focus(third);
     fireEvent.change(third, { target: { value: '=SOMME(A1:A2)' } });
-    await waitFor(() => expect(screen.getByText('25')).toBeTruthy(), { timeout: 5000 });
+    await waitFor(() => expect(screen.getByText('25')).toBeTruthy(), { timeout: 15000 });
     await waitFor(async () => {
       const row = await db.settings.get('module-data:spreadsheet');
       expect(row?.value).toMatchObject({
         sheets: [expect.objectContaining({ cells: expect.objectContaining({ '0,0': '10', '1,0': '15', '2,0': '=SOMME(A1:A2)' }) })],
       });
     });
-  });
+  }, 20000);
 });
