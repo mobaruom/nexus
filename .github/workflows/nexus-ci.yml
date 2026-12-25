@@ -58,6 +58,19 @@ jobs:
       - name: Run lint
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
+      - name: Audit delivered source scope
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          echo "=== SOURCE FILE COUNT ==="
+          find src -type f | wc -l
+          echo "=== MODULE FILES ==="
+          find src/modules -maxdepth 3 -type f | sort
+          echo "=== REGISTRY ==="
+          sed -n '1,240p' src/modules/registry.ts
+          echo "=== PACKAGE SCRIPTS ==="
+          node -e "console.log(JSON.stringify(require('./package.json').scripts, null, 2))"
+          echo "=== TEST FILES ==="
+          find src -type f \( -name '*.test.*' -o -name '*.spec.*' \) -print
       - name: Run tests
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm test
