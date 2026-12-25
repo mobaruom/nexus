@@ -17,7 +17,7 @@ export default function SpreadsheetTool(){
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){const saved=row?.value as Workbook|undefined;if(Array.isArray(saved?.sheets)&&saved.sheets.length){setSheets(saved.sheets);setActiveId(saved.sheets[0].id);}else{const first=emptySheet('Feuille 1');setSheets([first]);setActiveId(first.id);}setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
  const active=sheets.find(s=>s.id===activeId)??sheets[0];
  const sheetsData=useMemo(()=>Object.fromEntries(sheets.map(sheet=>[sheet.name,Array.from({length:ROWS},(_,r)=>Array.from({length:COLS},(_,c)=>translate(sheet.cells[r+','+c]??'')))])),[sheets]);
- const engine=useMemo(()=>HyperFormula.buildFromSheets(sheetsData,{licenseKey:'gpl-v3'}),[sheetsData]);
+ const engine=useMemo(()=>HyperFormula.buildFromSheets(sheetsData,{licenseKey:'gpl-v3',maxRows:ROWS,maxColumns:COLS}),[sheetsData]);
  useEffect(()=>()=>engine.destroy(),[engine]);
  const sheetId=active?engine.getSheetId(active.name)??0:0;
  const match=activeCell.match(/^([A-Z]+)(\d+)$/);const activeRow=match?Number(match[2])-1:0;const activeCol=match?columnIndex(match[1]):0;const raw=active?.cells[activeRow+','+activeCol]??'';
