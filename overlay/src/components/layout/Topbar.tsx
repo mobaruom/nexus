@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Check, Menu, Search, Trash2, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
@@ -23,21 +23,14 @@ function formatNoticeTime(value: string) {
       });
 }
 
-const noticeTone: Record<Notice["kind"], string> = {
-  success: "border-emerald-400/30 bg-emerald-400/10",
-  error: "border-rose-400/30 bg-rose-400/10",
-  warning: "border-amber-400/30 bg-amber-400/10",
-  info: "border-sky-400/30 bg-sky-400/10",
-};
+
 
 export default function Topbar() {
   const { setSidebarOpen, setSearchOpen } = useAppStore();
   const location = useLocation();
   const navigate = useNavigate();
   const [notices, setNotices] = useState<Notice[]>([]);
-  const [toasts, setToasts] = useState<Notice[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const timers = useRef<Map<string, number>>(new Map());
 
   const title =
     location.pathname === "/"
@@ -52,7 +45,6 @@ export default function Topbar() {
 
   useEffect(() => {
     let alive = true;
-    const timerMap = timers.current;
     void listNotices().then((items) => {
       if (alive) setNotices(items);
     });
@@ -64,12 +56,6 @@ export default function Topbar() {
         notice,
         ...current.filter((item) => item.id !== notice.id),
       ].slice(0, 50));
-      setToasts((current) => [notice, ...current].slice(0, 4));
-      const timer = window.setTimeout(() => {
-        setToasts((current) => current.filter((item) => item.id !== notice.id));
-        timerMap.delete(notice.id);
-      }, 5000);
-      timerMap.set(notice.id, timer);
     };
 
     window.addEventListener("nexus:notice", onNotice);
@@ -84,8 +70,6 @@ export default function Topbar() {
       alive = false;
       unsubscribe();
       window.removeEventListener("nexus:notice", onNotice);
-      timerMap.forEach((timer) => window.clearTimeout(timer));
-      timerMap.clear();
     };
   }, []);
 
@@ -232,29 +216,7 @@ export default function Topbar() {
         </div>
       </header>
 
-      <div className="pointer-events-none fixed right-4 top-20 z-[70] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite" aria-atomic="false">
-        {toasts.map((notice) => (
-          <div
-            key={notice.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3 shadow-xl backdrop-blur-xl ${noticeTone[notice.kind]}`}
-            role="status"
-          >
-            <p className="min-w-0 flex-1 text-xs leading-5 text-slate-100">{notice.message}</p>
-            <button
-              className="rounded p-0.5 text-slate-400 hover:text-white"
-              aria-label="Fermer la notification"
-              onClick={() => {
-                const timer = timers.current.get(notice.id);
-                if (timer) window.clearTimeout(timer);
-                timers.current.delete(notice.id);
-                setToasts((current) => current.filter((item) => item.id !== notice.id));
-              }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        ))}
-      </div>
+
     </>
   );
 }
