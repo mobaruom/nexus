@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- this module intentionally exports reusable helpers. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HyperFormula } from 'hyperformula';
 import Papa from 'papaparse';
