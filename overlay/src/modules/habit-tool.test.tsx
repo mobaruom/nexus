@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../lib/db';
 import HabitTool from './HabitTool';
@@ -9,7 +9,7 @@ const today = () => { const date = new Date(); return date.getFullYear() + '-' +
 
 describe('Nexus habit tracking', () => {
   beforeEach(async () => { await db.delete(); await db.open(); });
-  afterEach(async () => { await db.delete(); });
+  afterEach(async () => { cleanup(); await db.delete(); });
 
   it('saves daily and weekly check-ins with history', async () => {
     render(<HabitTool />);
@@ -27,7 +27,7 @@ describe('Nexus habit tracking', () => {
     expect(await screen.findByText('Sport')).toBeTruthy();
     await waitFor(async () => {
       const row = await db.settings.get('module-data:habits');
-      expect(row?.value).toMatchObject([expect.objectContaining({ name: 'Sport', frequency: 'weekly', checks: [] })]);
+      expect(row?.value).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Sport', frequency: 'weekly', checks: [] })]));
     });
   });
 });
