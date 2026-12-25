@@ -114,7 +114,8 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : definition.id === 'habits' ? HabitTool
     : ['goals', 'savings'].includes(definition.id) ? GoalTool
     : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool
-    : ['word-counter', 'case-converter', 'passwords', 'calculator', 'bmi', 'loan', 'interest', 'converter', 'random', 'dice', 'draw', 'counter', 'lorem', 'text-diff', 'name-generator', 'quotes', 'palette', 'multiplication', 'project-names', 'slogans'].includes(definition.id) ? ModuleWorkbench\n    : MissingTool;
+    : ['word-counter', 'case-converter', 'passwords', 'calculator', 'bmi', 'loan', 'interest', 'converter', 'random', 'dice', 'draw', 'counter', 'lorem', 'text-diff', 'name-generator', 'quotes', 'palette', 'multiplication', 'project-names', 'slogans'].includes(definition.id) ? ModuleWorkbench
+    : MissingTool;
 
   return {
     ...definition,
