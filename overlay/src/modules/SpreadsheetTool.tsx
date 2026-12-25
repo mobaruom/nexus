@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HyperFormula } from 'hyperformula';
-import ExcelJS from 'exceljs';
 import Papa from 'papaparse';
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart,
@@ -158,6 +157,7 @@ export default function SpreadsheetTool() {
   };
   const exportXlsx = async () => {
     if (!sheets.length) return;
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     for (const sheet of sheets) {
       const worksheet = workbook.addWorksheet(sheet.name.slice(0, 31));
@@ -187,6 +187,7 @@ export default function SpreadsheetTool() {
     if (!file) return;
     try {
       setFileError('');
+      const { default: ExcelJS } = await import('exceljs');
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       const imported: Sheet[] = [];
