@@ -14,9 +14,30 @@ describe('module dashboard store', () => {
     await db.delete();
   });
 
+
+  it('seeds all missing modules without overwriting existing preferences', async () => {
+    await db.modules.add({
+      id: 'tasks',
+      enabled: false,
+      order: 4,
+      size: 'lg',
+      settings: { compact: true },
+    });
+
+    await useModulesStore.getState().load();
+
+    expect(await db.modules.count()).toBe(100);
+    expect(await db.modules.get('tasks')).toMatchObject({
+      enabled: false,
+      order: 4,
+      size: 'lg',
+      settings: { compact: true },
+    });
+  });
+
   it('loads modules and persists order, size and per-module settings', async () => {
     await db.modules.add({
-      id: 'dashboard-test',
+      id: 'tasks',
       enabled: true,
       order: 0,
       size: 'md',
@@ -24,15 +45,15 @@ describe('module dashboard store', () => {
     });
 
     await useModulesStore.getState().load();
-    expect(useModulesStore.getState().modules).toHaveLength(1);
+    expect(useModulesStore.getState().modules).toHaveLength(100);
 
-    await useModulesStore.getState().update('dashboard-test', {
+    await useModulesStore.getState().update('tasks', {
       order: 3,
       size: 'lg',
       settings: { compact: true, pinToTop: true },
     });
 
-    expect(await db.modules.get('dashboard-test')).toMatchObject({
+    expect(await db.modules.get('tasks')).toMatchObject({
       order: 3,
       size: 'lg',
       settings: { compact: true, pinToTop: true },
