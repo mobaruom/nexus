@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import 'fake-indexeddb/auto';
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
