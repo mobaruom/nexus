@@ -15,7 +15,7 @@ afterEach(async () => { cleanup(); await db.delete(); });
 describe('Nexus productivity and tracking tools — functional flows', () => {
   it('creates, changes status, searches and deletes a task', async () => {
     render(<TaskTool />);
-    fireEvent.change(screen.getByLabelText('Titre de la tâche'), { target: { value: 'Préparer Nexus' } });
+    fireEvent.change(await screen.findByLabelText('Titre de la tâche'), { target: { value: 'Préparer Nexus' } });
     fireEvent.change(screen.getByPlaceholderText('Description (facultative)'), { target: { value: 'Vérifier les modules' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter la tâche' }));
     const status = await screen.findByLabelText('Statut de Préparer Nexus');
@@ -31,7 +31,7 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
 
   it('creates a Kanban card, moves it and deletes it', async () => {
     render(<KanbanTool />);
-    fireEvent.change(screen.getByPlaceholderText('Nouvelle carte…'), { target: { value: 'Carte test' } });
+    fireEvent.change(await screen.findByPlaceholderText('Nouvelle carte…'), { target: { value: 'Carte test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une carte' }));
     const status = await screen.findByRole('combobox', { name: 'Déplacer Carte test' });
     fireEvent.change(status, { target: { value: 'done' } });
@@ -44,7 +44,7 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
 
   it('creates a Gantt task and persists progress updates', async () => {
     render(<GanttTool />);
-    fireEvent.change(screen.getByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer la version' } });
+    fireEvent.change(await screen.findByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer la version' } });
     fireEvent.change(screen.getByLabelText(/Avancement/), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une tâche' }));
     expect(await screen.findByText('Livrer la version')).toBeTruthy();
@@ -61,7 +61,7 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
 
   it('creates a goal, increments and decrements progress, then deletes it', async () => {
     render(<GoalTool moduleId="goals" />);
-    fireEvent.change(screen.getByPlaceholderText('Nom de l’objectif'), { target: { value: 'Lire 10 livres' } });
+    fireEvent.change(await screen.findByPlaceholderText('Nom de l’objectif'), { target: { value: 'Lire 10 livres' } });
     fireEvent.change(screen.getByPlaceholderText('Cible à atteindre'), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer l’objectif' }));
     expect(await screen.findByText('Lire 10 livres')).toBeTruthy();
@@ -85,7 +85,7 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
       expect(value.days[0]?.count).toBe(1);
       expect(value.goal).toBe(8);
     });
-    fireEvent.change(screen.getByLabelText('Objectif quotidien'), { target: { value: '10' } });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '10' } });
     await waitFor(async () => expect((await db.settings.get('module-data:water'))?.value).toMatchObject({ goal: 10 }));
   });
 });
