@@ -37,7 +37,7 @@ export default function ActivityTool() {
 
   const start = () => { setStartedAt(Date.now() - elapsed); setRunning(true); };
   const pause = () => { setElapsed(Date.now() - startedAt); setRunning(false); };
-  const addLap = () => { const current = running ? Date.now() - startedAt : elapsed; setLaps(values => [...values, current]); };
+  const addLap = () => { const current = running ? Date.now() - startedAt : elapsed; const previous = laps.reduce((sum, value) => sum + value, 0); setLaps(values => [...values, Math.max(0, current - previous)]); };
   const finish = async () => {
     const duration = running ? Date.now() - startedAt : elapsed;
     if (duration <= 0) return;
