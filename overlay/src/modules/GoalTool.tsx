@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { db } from '../lib/db';
-import type { ModuleProps } from '../types/module';
 type Goal={id:string;title:string;target:number;current:number;deadline:string};
 const key='module-data:goals';const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random().toString(36).slice(2);
 const cls='w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-400';
-export default function GoalTool(_props:ModuleProps){
+export default function GoalTool(){
  const [goals,setGoals]=useState<Goal[]>([]);const [title,setTitle]=useState('');const [target,setTarget]=useState('');const [deadline,setDeadline]=useState('');const [ready,setReady]=useState(false);
  useEffect(()=>{let alive=true;db.settings.get(key).then(row=>{if(alive){setGoals(Array.isArray(row?.value)?row.value as Goal[]:[]);setReady(true);}}).catch(()=>setReady(true));return()=>{alive=false;};},[]);
  const persist=async(next:Goal[])=>{setGoals(next);await db.settings.put({key,value:next});};
