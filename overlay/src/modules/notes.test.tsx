@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../lib/db';
 import NotesTool from './NotesTool';
@@ -12,6 +12,7 @@ describe('Nexus notes workspace', () => {
   });
 
   afterEach(async () => {
+    cleanup();
     await db.delete();
   });
 
