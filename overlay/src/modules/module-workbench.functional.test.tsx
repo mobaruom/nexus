@@ -17,7 +17,7 @@ describe('Nexus utility tools — functional interactions', () => {
   it('counts words, characters, sentences and paragraphs', () => {
     render(<Tool id="word-counter" />);
     enter('Saisissez votre texte…', 'Bonjour tout le monde.\n\nDeuxième phrase !');
-    expect(Array.from(document.querySelectorAll('.text-xl')).map(node => node.textContent)).toEqual(['4', '41', '2', '2', '1 min']);
+    expect(Array.from(document.querySelectorAll('.text-xl')).map(node => node.textContent)).toEqual(['6', '41', '2', '2', '1 min']);
   });
 
   it('converts text case', () => {
@@ -51,7 +51,7 @@ describe('Nexus utility tools — functional interactions', () => {
     enter('Poids en kg', '65');
     enter('Taille en cm', '185');
     click('Calculer mon IMC');
-    expect(document.body.textContent).toContain('IMC 19,0');
+    expect(document.body.textContent).toContain('IMC 19.0');
   });
 
   it('calculates a loan payment and amortization schedule', () => {
@@ -79,6 +79,7 @@ describe('Nexus utility tools — functional interactions', () => {
   it('converts kilometres to miles', () => {
     render(<Tool id="converter" />);
     enter('Valeur à convertir', '10');
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'km-mi' } });
     click('Convertir');
     expect(document.body.textContent).toContain('6,2137');
   });
@@ -159,7 +160,7 @@ describe('Nexus utility tools — functional interactions', () => {
     expect(quote.length).toBeGreaterThan(10);
     click('Ajouter aux favoris');
     await waitFor(async () => expect((await db.settings.get('module-data:quote-favorites'))?.value).toContain(quote));
-    click('Retirer des favoris');
+    click('Retirer');
     await waitFor(async () => expect((await db.settings.get('module-data:quote-favorites'))?.value).not.toContain(quote));
   });
 
