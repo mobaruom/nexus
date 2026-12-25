@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../lib/db';
 import type { ModuleProps } from '../types/module';
 
@@ -12,6 +12,7 @@ export default function FileVaultTool({ moduleId = 'files' }: ModuleProps) {
   const key = 'module-data:' + moduleId;
   const foldersKey = 'module-data:files-folders';
   const [files, setFiles] = useState<StoredFile[]>([]);
+  const filesRef = useRef<StoredFile[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
   const [currentFolder, setCurrentFolder] = useState('');
   const [newFolder, setNewFolder] = useState('');
@@ -25,7 +26,9 @@ export default function FileVaultTool({ moduleId = 'files' }: ModuleProps) {
     let alive = true;
     Promise.all([db.settings.get(key), photos ? Promise.resolve(undefined) : db.settings.get(foldersKey)]).then(([row, folderRow]) => {
       if (!alive) return;
-      setFiles(Array.isArray(row?.value) ? (row.value as StoredFile[]).map(file => ({ ...file, folder: file.folder ?? '' })) : []);
+      const loaded = Array.isArray(row?.value) ? (row.value as StoredFile[]).map(file => ({ ...file, folder: file.folder ?? '' })) : [];
+      filesRef.current = loaded;
+      setFiles(loaded);
       setFolders(Array.isArray(folderRow?.value) ? folderRow.value as string[] : []);
       setReady(true);
     }).catch(() => setReady(true));
@@ -33,6 +36,7 @@ export default function FileVaultTool({ moduleId = 'files' }: ModuleProps) {
   }, [key, photos]);
 
   const persist = async (next: StoredFile[]) => {
+    filesRef.current = next;
     setFiles(next);
     await db.settings.put({ key, value: next });
   };
@@ -44,7 +48,7 @@ export default function FileVaultTool({ moduleId = 'files' }: ModuleProps) {
     reader.onload = () => {
       if (typeof reader.result !== 'string') return;
       const item: StoredFile = { id: uid(), name: file.name, type: file.type, size: file.size, dataUrl: reader.result, folder: currentFolder, createdAt: new Date().toISOString() };
-      void persist([item, ...files]);
+      void persist([item, ...filesRef.current]);
       setError('');
     };
     reader.onerror = () => setError('Impossible de lire ce fichier.');
