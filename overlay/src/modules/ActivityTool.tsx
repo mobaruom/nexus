@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db } from '../lib/db';
 
 type ActivitySession = { id: string; label: string; duration: number; laps: number[]; date: string };
@@ -18,7 +18,6 @@ export default function ActivityTool() {
   const [elapsed, setElapsed] = useState(0);
   const [laps, setLaps] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
-  const lastLap = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -38,7 +37,7 @@ export default function ActivityTool() {
 
   const start = () => { setStartedAt(Date.now() - elapsed); setRunning(true); };
   const pause = () => { setElapsed(Date.now() - startedAt); setRunning(false); };
-  const addLap = () => { const current = running ? Date.now() - startedAt : elapsed; setLaps(values => [...values, current]); lastLap.current = current; };
+  const addLap = () => { const current = running ? Date.now() - startedAt : elapsed; setLaps(values => [...values, current]); };
   const finish = async () => {
     const duration = running ? Date.now() - startedAt : elapsed;
     if (duration <= 0) return;
@@ -46,7 +45,7 @@ export default function ActivityTool() {
     const next = [session, ...history].slice(0, 100);
     setHistory(next);
     await db.settings.put({ key, value: next });
-    setRunning(false); setElapsed(0); setLaps([]); lastLap.current = 0;
+    setRunning(false); setElapsed(0); setLaps([]);
   };
   const remove = async (id: string) => {
     const next = history.filter(session => session.id !== id);
@@ -64,7 +63,7 @@ export default function ActivityTool() {
         {running ? <button className="rounded-xl bg-amber-500 px-4 py-2 text-sm text-slate-950" onClick={pause}>Pause</button> : <button className="rounded-xl bg-emerald-500 px-4 py-2 text-sm text-slate-950" onClick={start}>{elapsed ? 'Reprendre' : 'Démarrer'}</button>}
         <button className="rounded-xl border border-white/10 px-4 py-2 text-sm disabled:opacity-40" disabled={!running} onClick={addLap}>Tour</button>
         <button className="rounded-xl bg-indigo-500 px-4 py-2 text-sm text-white disabled:opacity-40" disabled={elapsed === 0 && !running} onClick={() => void finish()}>Terminer et enregistrer</button>
-        <button className="rounded-xl border border-white/10 px-4 py-2 text-sm" onClick={() => { setRunning(false); setElapsed(0); setLaps([]); lastLap.current = 0; }}>Réinitialiser</button>
+        <button className="rounded-xl border border-white/10 px-4 py-2 text-sm" onClick={() => { setRunning(false); setElapsed(0); setLaps([]); }}>Réinitialiser</button>
       </div>
     </section>
     {laps.length > 0 && <section className="space-y-2"><h3 className="text-sm font-semibold">Tours de la séance</h3>{laps.map((lap, index) => <div key={index} className="flex justify-between rounded-lg bg-white/[.035] p-2 text-xs"><span>Tour {index + 1}</span><strong className="font-mono">{format(lap)}</strong></div>)}</section>}
