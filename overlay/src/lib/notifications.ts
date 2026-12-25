@@ -36,12 +36,6 @@ export async function notify(
     read: false,
   };
 
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent<Notice>("nexus:notice", { detail: notice }),
-    );
-  }
-
   try {
     const current = await listNotices();
     await db.settings.put({
@@ -50,6 +44,12 @@ export async function notify(
     });
   } catch {
     // A visible toast should still work when local storage is unavailable.
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent<Notice>("nexus:notice", { detail: notice }),
+    );
   }
   return notice;
 }
@@ -61,6 +61,14 @@ export async function markNoticeRead(id: string): Promise<void> {
     value: current.map((notice) =>
       notice.id === id ? { ...notice, read: true } : notice,
     ),
+  });
+}
+
+export async function markAllNoticesRead(): Promise<void> {
+  const current = await listNotices();
+  await db.settings.put({
+    key: STORAGE_KEY,
+    value: current.map((notice) => ({ ...notice, read: true })),
   });
 }
 
