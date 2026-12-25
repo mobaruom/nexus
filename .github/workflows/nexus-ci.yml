@@ -63,10 +63,10 @@ jobs:
         run: |
           echo "=== SOURCE FILE COUNT ==="
           find src -type f | wc -l
-          echo "=== MODULE FILES ==="
-          find src/modules -maxdepth 3 -type f | sort
-          echo "=== REGISTRY ==="
-          sed -n '1,240p' src/modules/registry.ts
+          echo "=== SOURCE TREE ==="
+          find src -maxdepth 4 -type f | sort
+          echo "=== PACKAGE DEPENDENCIES ==="
+          node -e "const p=require('./package.json'); console.log(JSON.stringify({dependencies:p.dependencies,devDependencies:p.devDependencies},null,2))"
           echo "=== PACKAGE SCRIPTS ==="
           node -e "console.log(JSON.stringify(require('./package.json').scripts, null, 2))"
           echo "=== TEST FILES ==="
