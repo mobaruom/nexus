@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../lib/db';
+import TaskTool from './TaskTool';
+import KanbanTool from './KanbanTool';
+import GanttTool from './GanttTool';
+import GoalTool from './GoalTool';
+import WaterTool from './WaterTool';
+
+beforeEach(async () => { await db.delete(); await db.open(); });
+afterEach(async () => { cleanup(); await db.delete(); });
+
+describe('Nexus productivity and tracking tools — functional flows', () => {
+  it('creates, changes status, searches and deletes a task', async () => {
+    render(<TaskTool />);
+    fireEvent.change(screen.getByLabelText('Titre de la tâche'), { target: { value: 'Préparer Nexus' } });
+    fireEvent.change(screen.getByPlaceholderText('Description (facultative)'), { target: { value: 'Vérifier les modules' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter la tâche' }));
+    const status = await screen.findByLabelText('Statut de Préparer Nexus');
+    fireEvent.change(status, { target: { value: 'doing' } });
+    await waitFor(async () => expect((await db.settings.get('module-data:tasks'))?.value).toMatchObject([
+      expect.objectContaining({ title: 'Préparer Nexus', status: 'doing', description: 'Vérifier les modules' }),
+    ]));
+    fireEvent.change(screen.getByPlaceholderText('Rechercher une tâche…'), { target: { value: 'Préparer' } });
+    expect(screen.getByText('Préparer Nexus')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer Préparer Nexus' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:tasks'))?.value).toEqual([]));
+  });
+
+  it('creates a Kanban card, moves it and deletes it', async () => {
+    render(<KanbanTool />);
+    fireEvent.change(screen.getByPlaceholderText('Nouvelle carte…'), { target: { value: 'Carte test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une carte' }));
+    const status = await screen.findByRole('combobox', { name: 'Déplacer Carte test' });
+    fireEvent.change(status, { target: { value: 'done' } });
+    await waitFor(async () => expect((await db.settings.get('module-data:kanban'))?.value).toMatchObject([
+      expect.objectContaining({ title: 'Carte test', status: 'done' }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:kanban'))?.value).toEqual([]));
+  });
+
+  it('creates a Gantt task and persists progress updates', async () => {
+    render(<GanttTool />);
+    fireEvent.change(screen.getByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer la version' } });
+    fireEvent.change(screen.getByLabelText(/Avancement/), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une tâche' }));
+    expect(await screen.findByText('Livrer la version')).toBeTruthy();
+    await waitFor(async () => expect((await db.settings.get('module-data:gantt'))?.value).toMatchObject([
+      expect.objectContaining({ name: 'Livrer la version', progress: 45 }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer Nexus' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:gantt'))?.value).toMatchObject([
+      expect.objectContaining({ name: 'Livrer Nexus', progress: 45 }),
+    ]));
+  });
+
+  it('creates a goal, increments and decrements progress, then deletes it', async () => {
+    render(<GoalTool moduleId="goals" />);
+    fireEvent.change(screen.getByPlaceholderText('Nom de l’objectif'), { target: { value: 'Lire 10 livres' } });
+    fireEvent.change(screen.getByPlaceholderText('Cible à atteindre'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’objectif' }));
+    expect(await screen.findByText('Lire 10 livres')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '+' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:goals'))?.value).toMatchObject([
+      expect.objectContaining({ title: 'Lire 10 livres', current: 1, target: 10 }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: '−' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:goals'))?.value).toMatchObject([
+      expect.objectContaining({ title: 'Lire 10 livres', current: 0 }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:goals'))?.value).toEqual([]));
+  });
+
+  it('tracks daily water intake and persists goal changes', async () => {
+    render(<WaterTool />);
+    fireEvent.click(await screen.findByRole('button', { name: '+ Ajouter un verre' }));
+    await waitFor(async () => {
+      const value = (await db.settings.get('module-data:water'))?.value as { goal: number; days: Array<{ count: number }> };
+      expect(value.days[0]?.count).toBe(1);
+      expect(value.goal).toBe(8);
+    });
+    fireEvent.change(screen.getByLabelText('Objectif quotidien'), { target: { value: '10' } });
+    await waitFor(async () => expect((await db.settings.get('module-data:water'))?.value).toMatchObject({ goal: 10 }));
+  });
+});
