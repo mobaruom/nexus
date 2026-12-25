@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, CornerDownLeft, Search, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { MODULE_REGISTRY } from "../../modules/registry";
@@ -90,12 +90,12 @@ export default function CommandPalette() {
     );
   }, [items, query]);
 
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     setQuery("");
     setActiveIndex(0);
     setSearchOpen(false);
-  };
+  }, [setSearchOpen]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -108,15 +108,11 @@ export default function CommandPalette() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [close]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
-
-  useEffect(() => {
-    if (activeIndex >= filtered.length) setActiveIndex(0);
-  }, [activeIndex, filtered.length]);
 
   const runItem = async (item: PaletteItem) => {
     if (item.type === "route") {
