@@ -8,7 +8,20 @@ export interface GlobalSearchResult {
   record: SearchRecord;
 }
 
-const ignoredBinaryKeys = new Set(['data', 'blob', 'base64', 'bytes', 'arraybuffer', 'filedata']);
+const ignoredBinaryKeys = new Set(['data', 'dataurl', 'blob', 'base64', 'bytes', 'arraybuffer', 'filedata', 'image', 'audio', 'thumbnail', 'preview']);
+
+function normalizeSearchText(value: string) {
+  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('fr');
+}
+
+function resolveModule(tableName: string, record: SearchRecord) {
+  const key = record.moduleKey;
+  if (tableName === 'settings' && typeof key === 'string') {
+    if (key.startsWith('module-data:')) return key.slice('module-data:'.length);
+    if (key.startsWith('module-settings:')) return key.slice('module-settings:'.length);
+  }
+  return tableName;
+}
 
 function flattenSearchable(value: unknown, key = ''): string {
   if (ignoredBinaryKeys.has(key.toLocaleLowerCase('fr'))) return '';
@@ -57,7 +70,7 @@ function expandSettingRow(row: SearchRecord): SearchRecord[] {
 }
 
 export async function globalSearch(query: string): Promise<GlobalSearchResult[]> {
-  const needle = query.trim().toLocaleLowerCase('fr');
+  const needle = normalizeSearchText(query.trim());
   if (!needle) return [];
   const results: GlobalSearchResult[] = [];
   for (const table of db.tables) {
@@ -66,11 +79,11 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
       const row = raw as SearchRecord;
       const candidates = table.name === 'settings' ? expandSettingRow(row) : [row];
       for (const record of candidates) {
-        const searchable = flattenSearchable(record).toLocaleLowerCase('fr');
+        const searchable = normalizeSearchText(flattenSearchable(record));
         if (!searchable.includes(needle)) continue;
         const id = String(record.id ?? findNestedString(record, ['id']) ?? record.key ?? record.moduleKey ?? row.key ?? '');
         const label = findNestedString(record, ['title', 'name', 'word', 'label', 'task', 'idea', 'book']) ?? id ?? table.name;
-        results.push({ table: table.name, id, label: label || table.name, record });
+        results.push({ table: resolveModule(table.name, record), id, label: label || table.name, record });
       }
     }
   }
