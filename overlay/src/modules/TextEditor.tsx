@@ -38,7 +38,7 @@ const textRuns=(node:JSONContent,api:DocxApi):InstanceType<DocxApi['TextRun']> [
  }
  if(node.type==='image')return [new api.TextRun({text:'[Image : '+String(node.attrs?.alt??'image')+']',italics:true})];
  if(node.type==='hardBreak')return [new api.TextRun({text:'\n'})];
- return (node.content??[]).flatMap(textRuns);
+ return (node.content??[]).flatMap(child=>textRuns(child,api));
 };
 const buildDocxParagraphs=(node:JSONContent,api:DocxApi,indent=0):InstanceType<DocxApi['Paragraph']> []=>{
  if(node.type==='heading'){
