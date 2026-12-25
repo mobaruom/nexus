@@ -15,6 +15,24 @@ describe('Nexus notes workspace', () => {
     await db.delete();
   });
 
+
+  it('auto-saves quick notes without requiring a manual save', async () => {
+    render(<NotesTool moduleId="quick-notes" />);
+    fireEvent.change(await screen.findByPlaceholderText('Titre de la note rapide'), {
+      target: { value: 'Idée à garder' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Écrivez librement…'), {
+      target: { value: 'Contenu sauvegardé automatiquement.' },
+    });
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:quick-notes');
+      expect(row?.value).toMatchObject([
+        expect.objectContaining({ title: 'Idée à garder', content: 'Contenu sauvegardé automatiquement.' }),
+      ]);
+    }, { timeout: 2500 });
+  });
+
   it('creates, searches, archives and restores a note in IndexedDB', async () => {
     render(<NotesTool moduleId="notes" />);
     const title = await screen.findByPlaceholderText('Titre de la note');
