@@ -9,7 +9,7 @@ const button = 'rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium text-whit
 const num = (v: string, fallback = 0) => v.trim() && Number.isFinite(Number(v)) ? Number(v) : fallback;
 const euro = (v: number) => new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(v);
 
-function Tool({ id }: { id: string }) {
+export function Tool({ id }: { id: string }) {
   const [a,setA]=useState(''); const [b,setB]=useState(''); const [c,setC]=useState(''); const [result,setResult]=useState('');
   const [text,setText]=useState(''); const [count,setCount]=useState(0); const [items,setItems]=useState('');
   const [length,setLength]=useState(20); const [upper,setUpper]=useState(true); const [lower,setLower]=useState(true); const [digits,setDigits]=useState(true); const [symbols,setSymbols]=useState(false);
