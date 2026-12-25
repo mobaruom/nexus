@@ -1,0 +1,44 @@
+name: Nexus CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'nexus.zip'
+      - '.github/workflows/nexus-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Check source archive
+        run: |
+          test -f nexus.zip || { echo "nexus.zip is missing"; exit 1; }
+          unzip -t nexus.zip
+          mkdir -p workspace
+          unzip -q nexus.zip -d workspace
+          test -f workspace/nexus/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: workspace/nexus/package-lock.json
+      - name: Install dependencies
+        working-directory: workspace/nexus
+        run: npm install
+      - name: Run lint
+        working-directory: workspace/nexus
+        run: npm run lint
+      - name: Run tests
+        working-directory: workspace/nexus
+        run: npm test
+      - name: Build production bundle
+        working-directory: workspace/nexus
+        run: npm run build
