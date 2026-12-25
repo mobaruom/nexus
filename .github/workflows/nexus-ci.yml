@@ -45,7 +45,7 @@ jobs:
       - name: Add Prism syntax highlighting dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
-          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0' 'dependencies.@tiptap/extension-color=^2.11.5' 'dependencies.@tiptap/extension-text-style=^2.11.5' 'dependencies.@tiptap/extension-highlight=^2.11.5' 'dependencies.@tiptap/extension-text-align=^2.11.5' 'dependencies.@tiptap/extension-image=^2.11.5' 'dependencies.@tiptap/extension-task-list=^2.11.5' 'dependencies.@tiptap/extension-task-item=^2.11.5' 'devDependencies.vite-plugin-pwa=^0.21.1' 'devDependencies.vite=^6.4.1' 'devDependencies.vitest=^5.1.2' 'devDependencies.jsdom=^31.3.0' 'overrides.unzipper=^0.12.5' 'overrides.uuid=^11.1.1'
+          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0' 'dependencies.@tiptap/extension-color=^2.11.5' 'dependencies.@tiptap/extension-text-style=^2.11.5' 'dependencies.@tiptap/extension-highlight=^2.11.5' 'dependencies.@tiptap/extension-text-align=^2.11.5' 'dependencies.@tiptap/extension-image=^2.11.5' 'dependencies.@tiptap/extension-task-list=^2.11.5' 'dependencies.@tiptap/extension-task-item=^2.11.5' 'devDependencies.vite-plugin-pwa=^0.21.1' 'devDependencies.vite=^6.4.1' 'devDependencies.vitest=^5.1.2' 'devDependencies.jsdom=^31.3.0' 'devDependencies.fake-indexeddb=^6.2.4' 'overrides.unzipper=^0.12.5' 'overrides.uuid=^11.1.1'
           npm pkg delete dependencies.zod dependencies.xlsx
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
@@ -106,6 +106,18 @@ jobs:
           node -e "console.log(JSON.stringify(require('./package.json').scripts, null, 2))"
           echo "=== TEST FILES ==="
           find src -type f \( -name '*.test.*' -o -name '*.spec.*' \) -print
+      - name: Smoke-test development server
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          npm run dev -- --host 127.0.0.1 --strictPort > /tmp/nexus-dev.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5173/ -o /tmp/nexus-dev.html; then break; fi
+            sleep 1
+          done
+          test -s /tmp/nexus-dev.html || { cat /tmp/nexus-dev.log; exit 1; }
+          grep -q '<div id="root"></div>' /tmp/nexus-dev.html
       - name: Run tests
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm test
