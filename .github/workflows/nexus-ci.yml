@@ -61,6 +61,9 @@ jobs:
       - name: Run lint
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run lint
+      - name: TypeScript type check
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: npx --no-install tsc --noEmit
       - name: Audit delivered source scope
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
