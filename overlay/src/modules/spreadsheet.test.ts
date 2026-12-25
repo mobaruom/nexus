@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { HyperFormula } from 'hyperformula';
+import ExcelJS from 'exceljs';
 
 describe('Nexus spreadsheet formula engine', () => {
   let engine: HyperFormula | undefined;
@@ -26,6 +27,18 @@ describe('Nexus spreadsheet formula engine', () => {
     }, { licenseKey: 'gpl-v3', maxRows: 1000, maxColumns: 26 });
     const sheetId = engine.getSheetId('Feuille 1') ?? 0;
     expect(engine.getCellValue({ sheet: sheetId, row: 1, col: 0 })).toBe(25);
+  });
+
+  it('exports and imports a workbook with multiple sheets', async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.addWorksheet('Données').addRows([['Nom', 'Valeur'], ['Test', 42]]);
+    workbook.addWorksheet('Synthèse').addRow(['Total', 42]);
+    const buffer = await workbook.xlsx.writeBuffer();
+    const restored = new ExcelJS.Workbook();
+    await restored.xlsx.load(buffer);
+    expect(restored.worksheets).toHaveLength(2);
+    expect(restored.getWorksheet('Données')?.getCell('A2').value).toBe('Test');
+    expect(restored.getWorksheet('Synthèse')?.getCell('B1').value).toBe(42);
   });
 
   it('returns a formula error for division by zero', () => {

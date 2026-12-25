@@ -45,7 +45,7 @@ jobs:
       - name: Add Prism syntax highlighting dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
-          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0'
+          npm pkg set 'dependencies.prismjs=^1.29.0' 'devDependencies.@types/prismjs=^1.26.5' 'dependencies.react-router-dom=^7.18.8' 'dependencies.jspdf=^4.2.1' 'dependencies.exceljs=^4.4.0' 'dependencies.@tiptap/extension-color=^2.11.5' 'dependencies.@tiptap/extension-text-style=^2.11.5' 'dependencies.@tiptap/extension-highlight=^2.11.5' 'dependencies.@tiptap/extension-text-align=^2.11.5' 'dependencies.@tiptap/extension-image=^2.11.5' 'dependencies.@tiptap/extension-task-list=^2.11.5' 'dependencies.@tiptap/extension-task-item=^2.11.5'
           npm pkg delete dependencies.zod dependencies.xlsx
       - name: Install dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
