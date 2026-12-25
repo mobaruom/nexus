@@ -133,7 +133,7 @@ jobs:
       - name: Inspect cross-cutting source modules
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
-          for file in src/lib/search.ts src/lib/notifications.ts src/lib/broadcast.ts src/lib/export.ts src/lib/import.ts src/store/useAppStore.ts src/store/useSettingsStore.ts src/components/layout/CommandPalette.tsx src/components/layout/Topbar.tsx; do
+          for file in src/lib/search.ts src/lib/notifications.ts src/lib/broadcast.ts src/lib/export.ts src/lib/import.ts src/store/useAppStore.ts src/store/useSettingsStore.ts src/components/layout/CommandPalette.tsx src/components/layout/Topbar.tsx src/components/layout/AppShell.tsx src/pages/SearchPage.tsx src/pages/Settings.tsx src/App.tsx src/components/ui/Toast.tsx; do
             echo "=== $file ==="
             sed -n '1,220p' "$file"
           done
