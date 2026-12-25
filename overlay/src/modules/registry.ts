@@ -47,6 +47,7 @@ import FileVaultTool from './FileVaultTool';
 import VoiceNotesTool from './VoiceNotesTool';
 import SearchTool from './SearchTool';
 import GanttTool from './GanttTool';
+import ActivityTool from './ActivityTool';
 import DatabaseTool from './DatabaseTool';
 import FormsTool from './FormsTool';
 import FilterTool from './FilterTool';
@@ -91,6 +92,7 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : ['voice-notes','audio'].includes(definition.id) ? VoiceNotesTool
     : definition.id === 'search' ? SearchTool
     : definition.id === 'gantt' ? GanttTool
+    : definition.id === 'activity' ? ActivityTool
     : definition.id === 'database' ? DatabaseTool
     : definition.id === 'forms' ? FormsTool
     : definition.id === 'filters' ? FilterTool
