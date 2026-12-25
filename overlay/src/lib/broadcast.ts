@@ -1,0 +1,54 @@
+import { db } from "./db";
+
+export interface BroadcastChange {
+  table: string;
+  id: string;
+  at: number;
+}
+
+const channel =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("nexus-sync")
+    : null;
+
+function keyOf(primaryKey: unknown, row?: unknown): string {
+  const value = row as { id?: unknown; key?: unknown } | undefined;
+  return String(primaryKey ?? value?.id ?? value?.key ?? "");
+}
+
+export function broadcastChange(table: string, id: string) {
+  channel?.postMessage({ table, id, at: Date.now() } satisfies BroadcastChange);
+}
+
+export function subscribeChanges(
+  callback: (value: BroadcastChange) => void,
+) {
+  if (!channel) return () => undefined;
+  const handler = (event: MessageEvent<BroadcastChange>) => {
+    const value = event.data;
+    if (
+      !value ||
+      typeof value.table !== "string" ||
+      typeof value.id !== "string" ||
+      typeof value.at !== "number"
+    ) {
+      return;
+    }
+    callback(value);
+  };
+  channel.addEventListener("message", handler);
+  return () => channel.removeEventListener("message", handler);
+}
+
+for (const table of db.tables) {
+  const tableName = table.name;
+  table.hook("creating").subscribe((primaryKey, row) => {
+    broadcastChange(tableName, keyOf(primaryKey, row));
+  });
+  table.hook("updating").subscribe((_changes, primaryKey) => {
+    broadcastChange(tableName, String(primaryKey));
+  });
+  table.hook("deleting").subscribe((primaryKey, row) => {
+    broadcastChange(tableName, keyOf(primaryKey, row));
+  });
+}
