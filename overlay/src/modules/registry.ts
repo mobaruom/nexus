@@ -6,12 +6,14 @@ import LedgerTool from './LedgerTool';
 import PomodoroTool from './PomodoroTool';
 import HabitTool from './HabitTool';
 import GoalTool from './GoalTool';
+import ContactsTool from './ContactsTool';
+import BookmarksTool from './BookmarksTool';
 
 export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definition => ({
   ...definition,
   version: '1.0.0',
   defaultSize: 'md',
-  component: definition.id === 'tasks' ? TaskTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
+  component: definition.id === 'tasks' ? TaskTool : definition.id === 'contacts' ? ContactsTool : definition.id === 'bookmarks' ? BookmarksTool : definition.id === 'pomodoro' ? PomodoroTool : definition.id === 'habits' ? HabitTool : ['goals', 'savings'].includes(definition.id) ? GoalTool : ['expenses', 'income', 'budget'].includes(definition.id) ? LedgerTool : ModuleWorkbench,
   canDisable: true,
   canResize: true,
   canMove: true,
