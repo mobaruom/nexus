@@ -53,6 +53,16 @@ jobs:
       - name: Audit production dependencies
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm audit --omit=dev --audit-level=moderate || true
+      - name: Report development dependency advisories
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          npm audit --json > /tmp/nexus-audit.json || true
+          node - <<'JS'
+          const audit = require('/tmp/nexus-audit.json');
+          for (const [name, issue] of Object.entries(audit.vulnerabilities || {})) {
+            console.log(name + ' | ' + issue.severity + ' | ' + JSON.stringify(issue.fixAvailable));
+          }
+          JS
       - name: Fix unused CommandPalette state
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
