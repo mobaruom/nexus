@@ -35,6 +35,8 @@ jobs:
           PROJECT_DIR="$(dirname "$PACKAGE_JSON")"
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Project directory: $PROJECT_DIR"
+      - name: Apply source overlay
+        run: cp -R overlay/. "${{ steps.archive.outputs.project_dir }}/"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
