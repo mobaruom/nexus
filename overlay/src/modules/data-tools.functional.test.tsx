@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../lib/db';
+import FormsTool from './FormsTool';
+import PollTool from './PollTool';
+import CsvTool from './CsvTool';
+import FilterTool from './FilterTool';
+import PivotTool from './PivotTool';
+
+beforeEach(async () => { await db.delete(); await db.open(); });
+afterEach(async () => { cleanup(); await db.delete(); });
+
+describe('Nexus data tools — functional flows', () => {
+  it('builds a required form, validates it and stores a response', async () => {
+    render(<FormsTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom du champ'), { target: { value: 'Nom complet' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remplir' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    expect(await screen.findByText('Champ obligatoire')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Nom complet/), { target: { value: 'Ada Lovelace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({
+      submissions: [expect.objectContaining({ values: expect.objectContaining({}) })],
+    }));
+    expect(await screen.findByText(/Ada Lovelace/)).toBeTruthy();
+  });
+
+  it('creates a poll, records a vote and deletes it', async () => {
+    render(<PollTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Question du sondage'), { target: { value: 'Choix du projet ?' } });
+    fireEvent.change(screen.getByPlaceholderText('Une option par ligne (minimum 2)'), { target: { value: 'Option A\nOption B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le sondage' }));
+    expect(await screen.findByText('Choix du projet ?')).toBeTruthy();
+    const option = screen.getByLabelText('Option A');
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole('button', { name: 'Voter' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:polls'))?.value).toMatchObject([
+      expect.objectContaining({ question: 'Choix du projet ?', options: expect.arrayContaining([expect.objectContaining({ label: 'Option A', votes: 1 })]) }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:polls'))?.value).toEqual([]));
+  });
+
+  it('imports CSV rows and persists headers and values', async () => {
+    render(<CsvTool moduleId="csv-import" />);
+    const file = new File(['Nom;Montant\nAlice;12\nBob;8'], 'donnees.csv', { type: 'text/csv' });
+    fireEvent.change(await screen.findByLabelText(/Importer un fichier CSV/).querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    await waitFor(async () => expect((await db.settings.get('module-data:csv-import'))?.value).toMatchObject({
+      headers: ['Nom', 'Montant'],
+      rows: [expect.objectContaining({ Nom: 'Alice', Montant: '12' }), expect.objectContaining({ Nom: 'Bob', Montant: '8' })],
+    }));
+    expect(await screen.findByText('Alice')).toBeTruthy();
+  });
+
+  it('filters imported rows and sorts the visible results', async () => {
+    await db.settings.put({ key: 'module-data:csv-import', value: { headers: ['Nom', 'Ville'], rows: [{ Nom: 'Alice', Ville: 'Marseille' }, { Nom: 'Bob', Ville: 'Paris' }, { Nom: 'Chloé', Ville: 'Marseille' }] } });
+    render(<FilterTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Valeur à rechercher…'), { target: { value: 'marseille' } });
+    expect(screen.getByText('2 / 3 ligne(s)')).toBeTruthy();
+    expect(screen.getByText('Alice')).toBeTruthy();
+    expect(screen.queryByText('Bob')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Trier A → Z' }));
+    expect(screen.getByText('Chloé')).toBeTruthy();
+  });
+
+  it('aggregates imported numeric values by category', async () => {
+    await db.settings.put({ key: 'module-data:csv-import', value: { headers: ['Catégorie', 'Montant'], rows: [{ Catégorie: 'A', Montant: '10' }, { Catégorie: 'A', Montant: '20' }, { Catégorie: 'B', Montant: '5' }] } });
+    render(<PivotTool />);
+    fireEvent.change(await screen.findByLabelText('Calcul'), { target: { value: 'sum' } });
+    expect(screen.getByText('30')).toBeTruthy();
+    expect(screen.getByText('5')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Calcul'), { target: { value: 'average' } });
+    expect(screen.getByText('15')).toBeTruthy();
+  });
+});
