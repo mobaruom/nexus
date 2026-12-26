@@ -147,13 +147,11 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : ['voice-notes','audio'].includes(definition.id) ? VoiceNotesTool
     : definition.id === 'search' ? SearchTool
     : definition.id === 'gantt' ? GanttTool
-    : definition.id === 'activity' ? ActivityTool
     : definition.id === 'database' ? DatabaseTool
     : definition.id === 'forms' ? FormsTool
     : definition.id === 'filters' ? FilterTool
     : definition.id === 'pivots' ? PivotTool
     : definition.id === 'alarm' ? AlarmTool
-    : definition.id === 'pins' ? PinsTool
     : definition.id === 'spreadsheet' ? SpreadsheetTool
     : definition.id === 'breathing' ? BreathingTool
     : definition.id === 'meditation' ? MeditationTool
@@ -165,7 +163,9 @@ export const MODULE_REGISTRY: ModuleManifest[] = MODULE_DEFINITIONS.map(definiti
     : definition.id === 'polls' ? PollTool
     : definition.id === 'charts' ? ChartTool
     : definition.id === 'data-dashboard' ? DataDashboardTool
-    : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal','activity','pins','storyboard','novel','characters','universe'].includes(definition.id) ? StructuredTool
+    : definition.id === 'activity' ? ActivityTool
+    : definition.id === 'pins' ? PinsTool
+    : ['sleep','sport','food','mood','gratitude','reading','library','courses','study-plan','progress','routine','weekly-planner','knowledge','wiki','ideas','templates','journal','storyboard','novel','characters','universe'].includes(definition.id) ? StructuredTool
     : definition.id === 'contacts' ? ContactsTool
     : definition.id === 'bookmarks' ? BookmarksTool
     : definition.id === 'pomodoro' ? PomodoroTool
