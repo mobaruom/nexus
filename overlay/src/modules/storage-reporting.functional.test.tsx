@@ -2,6 +2,13 @@
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: ResizeObserverMock });
 import { db } from '../lib/db';
 import FileVaultTool from './FileVaultTool';
 import ChartTool from './ChartTool';
@@ -65,6 +72,6 @@ describe('Nexus storage and reporting tools — functional flows', () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
     render(<CaptureTool />);
     fireEvent.click(await screen.findByRole('button', { name: 'Capturer un écran ou une fenêtre' }));
-    expect(await screen.findByText(/pas pris en charge par ce navigateur/)).toBeTruthy();
+    expect(await screen.findByText(/capture d’écran n’est pas prise en charge par ce navigateur/)).toBeTruthy();
   });
 });
