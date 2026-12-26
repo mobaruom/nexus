@@ -80,7 +80,7 @@ describe('Nexus learning tools — functional flows', () => {
     render(<SpellcheckTool />);
     const editor = await screen.findByPlaceholderText('Collez votre texte ici. La vérification orthographique du navigateur soulignera les mots suspects…');
     fireEvent.change(editor, { target: { value: 'Bonjour Nexus\nTests locaux' } });
-    expect(screen.getByText((_, element) => element?.tagName === 'SPAN' && /4\\s+mot\\(s\\)\\s+·\\s+26\\s+caractère\\(s\\)/.test(element.textContent ?? ''))).toBeTruthy();
+    expect(screen.getByText(/4 mot\\(s\\) · 26 caractère\\(s\\)/)).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:spellcheck'))?.value).toBe('Bonjour Nexus\nTests locaux'));
   });
 });

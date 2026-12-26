@@ -58,8 +58,9 @@ describe('Nexus data tools — functional flows', () => {
   it('filters imported rows and sorts the visible results', async () => {
     await db.settings.put({ key: 'module-data:csv-import', value: { headers: ['Nom', 'Ville'], rows: [{ Nom: 'Alice', Ville: 'Marseille' }, { Nom: 'Bob', Ville: 'Paris' }, { Nom: 'Chloé', Ville: 'Marseille' }] } });
     render(<FilterTool />);
+    const search = await screen.findByPlaceholderText('Valeur à rechercher…');
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Ville' } });
-    fireEvent.change(await screen.findByPlaceholderText('Valeur à rechercher…'), { target: { value: 'marseille' } });
+    fireEvent.change(search, { target: { value: 'marseille' } });
     expect(screen.getByText((_, element) => element?.tagName === 'P' && (element.textContent ?? '').includes('2 / 3 ligne(s)'))).toBeTruthy();
     expect(screen.getByText('Alice')).toBeTruthy();
     expect(screen.queryByText('Bob')).toBeNull();
