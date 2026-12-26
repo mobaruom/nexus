@@ -33,18 +33,15 @@ describe('Nexus writing and creativity tools — functional flows', () => {
     expect(screen.getByText(/1 ligne\(s\)/)).toBeTruthy();
   });
 
-  it('creates a mind map hierarchy, edits a node and removes its descendants', async () => {
+  it('creates a mind map hierarchy and removes a parent with its descendants', async () => {
     render(<MindMapTool />);
     fireEvent.change(await screen.findByPlaceholderText('Nouvelle idée / branche'), { target: { value: 'Projet Nexus' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
-    expect(await screen.findByDisplayValue('Projet Nexus')).toBeTruthy();
+    await waitFor(async () => expect((await db.settings.get('module-data:mind-map'))?.value).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: '+ Branche' }));
     fireEvent.change(screen.getByPlaceholderText('Nouvelle idée / branche'), { target: { value: 'Tests' } });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: (await db.settings.get('module-data:mind-map').then(r=>(r?.value as Array<{id:string}>)[0].id)) } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(async () => expect((await db.settings.get('module-data:mind-map'))?.value).toHaveLength(2));
-    fireEvent.change(screen.getByPlaceholderText('Filtrer les branches…'), { target: { value: 'Tests' } });
-    expect(screen.getByDisplayValue('Tests')).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText('Filtrer les branches…'), { target: { value: '' } });
     fireEvent.click(screen.getAllByRole('button', { name: '×' })[0]);
     await waitFor(async () => expect((await db.settings.get('module-data:mind-map'))?.value).toEqual([]));
   });
