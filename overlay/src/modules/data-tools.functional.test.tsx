@@ -19,7 +19,7 @@ describe('Nexus data tools — functional flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remplir' }));
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
-    expect(await screen.findByText('Champ obligatoire')).toBeTruthy();
+    expect(await screen.findByText(/Champ obligatoire/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Nom complet/), { target: { value: 'Ada Lovelace' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
     await waitFor(async () => expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({
@@ -47,7 +47,7 @@ describe('Nexus data tools — functional flows', () => {
   it('imports CSV rows and persists headers and values', async () => {
     render(<CsvTool moduleId="csv-import" />);
     const file = new File(['Nom;Montant\nAlice;12\nBob;8'], 'donnees.csv', { type: 'text/csv' });
-    fireEvent.change(await screen.findByLabelText(/Importer un fichier CSV/).querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    fireEvent.change(await screen.findByLabelText(/Importer un fichier CSV/) as HTMLInputElement, { target: { files: [file] } });
     await waitFor(async () => expect((await db.settings.get('module-data:csv-import'))?.value).toMatchObject({
       headers: ['Nom', 'Montant'],
       rows: [expect.objectContaining({ Nom: 'Alice', Montant: '12' }), expect.objectContaining({ Nom: 'Bob', Montant: '8' })],
@@ -59,7 +59,7 @@ describe('Nexus data tools — functional flows', () => {
     await db.settings.put({ key: 'module-data:csv-import', value: { headers: ['Nom', 'Ville'], rows: [{ Nom: 'Alice', Ville: 'Marseille' }, { Nom: 'Bob', Ville: 'Paris' }, { Nom: 'Chloé', Ville: 'Marseille' }] } });
     render(<FilterTool />);
     fireEvent.change(await screen.findByPlaceholderText('Valeur à rechercher…'), { target: { value: 'marseille' } });
-    expect(screen.getByText('2 / 3 ligne(s)')).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && (element.textContent ?? '').includes('2 / 3 ligne(s)'))).toBeTruthy();
     expect(screen.getByText('Alice')).toBeTruthy();
     expect(screen.queryByText('Bob')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Trier A → Z' }));
