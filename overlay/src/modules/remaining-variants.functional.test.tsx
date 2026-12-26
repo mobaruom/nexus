@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../lib/db';
 import MoodboardTool from './MoodboardTool';
 import FileVaultTool from './FileVaultTool';
@@ -32,7 +32,7 @@ describe('Nexus remaining module variants — functional flows', () => {
     render(<FileVaultTool moduleId="photos" />);
     const picker = await screen.findByLabelText(/Ajouter des photos/);
     const file = new File(['not an image'], 'document.txt', { type: 'text/plain' });
-    fireEvent.change(picker.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    fireEvent.change(picker as HTMLInputElement, { target: { files: [file] } });
     expect(await screen.findByText('Sélectionnez une image.')).toBeTruthy();
     expect((await db.settings.get('module-data:photos'))?.value).toBeUndefined();
   });
@@ -41,7 +41,7 @@ describe('Nexus remaining module variants — functional flows', () => {
     render(<FileVaultTool moduleId="documents" />);
     const picker = await screen.findByLabelText(/Importer des fichiers/);
     const file = new File(['document'], 'contrat.txt', { type: 'text/plain' });
-    fireEvent.change(picker.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    fireEvent.change(picker as HTMLInputElement, { target: { files: [file] } });
     await waitFor(async () => expect((await db.settings.get('module-data:documents'))?.value).toMatchObject([
       expect.objectContaining({ name: 'contrat.txt' }),
     ]));
@@ -74,7 +74,7 @@ describe('Nexus remaining module variants — functional flows', () => {
     render(<LedgerTool moduleId="budget" />);
     fireEvent.change(await screen.findByLabelText('Budget mensuel (€)'), { target: { value: '500' } });
     await waitFor(async () => expect((await db.settings.get('module-data:budget-limit'))?.value).toBe('500'));
-    expect(screen.getByText('80,00 €')).toBeTruthy();
+    expect(screen.getByText(/80,00\s*€/)).toBeTruthy();
   });
 
   it('creates a quote with a calculated total in the estimates namespace', async () => {
