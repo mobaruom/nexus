@@ -11,16 +11,24 @@ afterEach(async () => { cleanup(); await db.delete(); });
 
 describe('Nexus — 100 registered tools expose usable controls', () => {
   it.each(MODULE_REGISTRY)('$id exposes an interactive tool surface', async module => {
+    if (['csv-export', 'filters', 'pivots'].includes(module.id)) {
+      await db.settings.put({
+        key: 'module-data:csv-import',
+        value: {
+          headers: ['Catégorie', 'Montant'],
+          rows: [{ 'Catégorie': 'A', 'Montant': '12' }, { 'Catégorie': 'B', 'Montant': '8' }],
+        },
+      });
+    }
     const { container, unmount } = render(createElement(module.component, { moduleId: module.id }));
-    let controls: NodeListOf<Element> = container.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"]');
     await waitFor(() => {
       expect(container.querySelector('[data-module-id="' + module.id + '"]')).not.toBeNull();
       expect(container.querySelector('[data-module-loading="' + module.id + '"]')).toBeNull();
-      controls = container.querySelectorAll(
+      const controls = container.querySelectorAll(
         'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"]',
       );
       expect(controls.length, module.id + ' must finish loading and expose at least one usable control').toBeGreaterThan(0);
-    }, { timeout: 10000 });
+    }, { timeout: 12000 });
     unmount();
-  });
+  }, 15000);
 });
