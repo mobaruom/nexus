@@ -72,7 +72,7 @@ describe('Nexus learning tools — functional flows', () => {
     fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'Futur simple' } });
     expect(screen.getByText('je serai')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText('Ou saisir un verbe régulier…'), { target: { value: 'chanter' } });
-    expect(screen.getByText('chante')).toBeTruthy();
+    expect(screen.getAllByText('chante').length).toBe(2);
     expect(screen.getByText('chantons')).toBeTruthy();
   });
 
