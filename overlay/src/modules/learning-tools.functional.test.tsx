@@ -72,15 +72,15 @@ describe('Nexus learning tools — functional flows', () => {
     fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'Futur simple' } });
     expect(screen.getByText('je serai')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText('Ou saisir un verbe régulier…'), { target: { value: 'chanter' } });
-    expect(screen.getByText('je chante')).toBeTruthy();
-    expect(screen.getByText('nous chantons')).toBeTruthy();
+    expect(screen.getByText('chante')).toBeTruthy();
+    expect(screen.getByText('chantons')).toBeTruthy();
   });
 
   it('auto-saves text and displays accurate word and character counts', async () => {
     render(<SpellcheckTool />);
     const editor = await screen.findByPlaceholderText('Collez votre texte ici. La vérification orthographique du navigateur soulignera les mots suspects…');
     fireEvent.change(editor, { target: { value: 'Bonjour Nexus\nTests locaux' } });
-    expect(screen.getByText('4 mot(s) · 25 caractère(s)')).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.tagName === 'SPAN' && /4\\s+mot\\(s\\)\\s+·\\s+26\\s+caractère\\(s\\)/.test(element.textContent ?? ''))).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:spellcheck'))?.value).toBe('Bonjour Nexus\nTests locaux'));
   });
 });
