@@ -27,8 +27,7 @@ class FakeMediaRecorder {
 }
 
 beforeEach(async () => {
-  await db.delete();
-  await db.open();
+  await db.settings.clear();
   originalMediaRecorder = Object.getOwnPropertyDescriptor(window, 'MediaRecorder');
   originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
 });
@@ -39,7 +38,7 @@ afterEach(async () => {
   else Reflect.deleteProperty(window, 'MediaRecorder');
   if (originalMediaDevices) Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
   else Reflect.deleteProperty(navigator, 'mediaDevices');
-  await db.delete();
+  await db.settings.clear();
 });
 
 describe('Nexus voice notes — recording lifecycle', () => {
