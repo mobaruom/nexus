@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../lib/db';
 import MoodboardTool from './MoodboardTool';
 import FileVaultTool from './FileVaultTool';
@@ -79,10 +79,10 @@ describe('Nexus remaining module variants — functional flows', () => {
 
   it('creates a quote with a calculated total in the estimates namespace', async () => {
     render(<InvoiceTool moduleId="estimates" />);
-    fireEvent.change(await screen.findByPlaceholderText(/Client/), { target: { value: 'Client Nexus' } });
-    fireEvent.change(screen.getByPlaceholderText(/Description de la prestation/), { target: { value: 'Audit' } });
-    fireEvent.change(screen.getByPlaceholderText(/Prix unitaire/), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: /Créer|Enregistrer/ }));
+    fireEvent.change(await screen.findByPlaceholderText('Nom du client'), { target: { value: 'Client Nexus' } });
+    fireEvent.change(screen.getByPlaceholderText('Désignation 1'), { target: { value: 'Audit' } });
+    fireEvent.change(screen.getByPlaceholderText('Prix HT (€)'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le devis' }));
     await waitFor(async () => expect((await db.settings.get('module-data:estimates'))?.value).toMatchObject([
       expect.objectContaining({ client: 'Client Nexus', description: 'Audit', unitPrice: 100 }),
     ]));
