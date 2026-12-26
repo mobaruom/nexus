@@ -42,21 +42,33 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
     await waitFor(async () => expect((await db.settings.get('module-data:kanban'))?.value).toEqual([]));
   });
 
-  it('creates a Gantt task and persists progress updates', async () => {
+  it('validates dates, creates, edits and deletes a Gantt task with persisted progress', async () => {
     render(<GanttTool />);
     fireEvent.change(await screen.findByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer la version' } });
+    const dates = screen.getAllByLabelText(/Début|Fin/);
+    fireEvent.change(dates[0], { target: { value: '2027-03-10' } });
+    fireEvent.change(dates[1], { target: { value: '2027-03-01' } });
+    expect(screen.getByRole('button', { name: 'Ajouter une tâche' })).toHaveProperty('disabled', true);
+    expect((await db.settings.get('module-data:gantt'))?.value).toBeUndefined();
+
+    fireEvent.change(dates[1], { target: { value: '2027-03-20' } });
+    fireEvent.change(screen.getByPlaceholderText('Responsable (facultatif)'), { target: { value: 'Équipe Nexus' } });
     fireEvent.change(screen.getByLabelText(/Avancement/), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une tâche' }));
     expect(await screen.findByText('Livrer la version')).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:gantt'))?.value).toMatchObject([
-      expect.objectContaining({ name: 'Livrer la version', progress: 45 }),
+      expect.objectContaining({ name: 'Livrer la version', start: '2027-03-10', end: '2027-03-20', owner: 'Équipe Nexus', progress: 45 }),
     ]));
+
     fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
     fireEvent.change(screen.getByPlaceholderText('Nom de la tâche'), { target: { value: 'Livrer Nexus' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(async () => expect((await db.settings.get('module-data:gantt'))?.value).toMatchObject([
       expect.objectContaining({ name: 'Livrer Nexus', progress: 45 }),
     ]));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:gantt'))?.value).toEqual([]));
   });
 
   it('creates a goal, increments and decrements progress, then deletes it', async () => {
