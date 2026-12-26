@@ -13,9 +13,9 @@ afterEach(async () => { cleanup(); vi.useRealTimers(); await db.delete(); });
 
 describe('Nexus time tools — functional flows', () => {
   it('creates, persists and deletes an alarm', async () => {
-    render(<AlarmTool />);
+    const { container } = render(<AlarmTool />);
     fireEvent.change(await screen.findByPlaceholderText('Nom du rappel'), { target: { value: 'Réunion Nexus' } });
-    fireEvent.change(screen.getByLabelText(''), { target: { value: '09:30' } });
+    fireEvent.change(container.querySelector('input[type="time"]') as HTMLInputElement, { target: { value: '09:30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter l’alarme' }));
     expect(await screen.findByText('Réunion Nexus')).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:alarms'))?.value).toMatchObject([
@@ -31,8 +31,7 @@ describe('Nexus time tools — functional flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(screen.getByText('05:00')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Concentration' }));
-    const duration = screen.getByRole('spinbutton');
-    fireEvent.change(duration, { target: { value: '30' } });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '30' } });
     expect(screen.getByText('30:00')).toBeTruthy();
     expect(screen.getByText('0 session(s) terminée(s) enregistrée(s)')).toBeTruthy();
   });
@@ -48,7 +47,7 @@ describe('Nexus time tools — functional flows', () => {
     expect(screen.getByRole('button', { name: 'Démarrer' })).toBeTruthy();
   });
 
-  it('starts, records a lap, pauses and resets the stopwatch', async () => {
+  it('starts, records a lap, pauses and resets the stopwatch', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-26T10:00:00Z'));
     render(<StopwatchTool />);
