@@ -17,7 +17,7 @@ describe('Nexus storage and reporting tools — functional flows', () => {
     render(<FileVaultTool moduleId="files" />);
     const file = new File(['contenu Nexus'], 'notes.txt', { type: 'text/plain' });
     const picker = await screen.findByLabelText(/Importer des fichiers/);
-    fireEvent.change(picker.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    fireEvent.change(picker as HTMLInputElement, { target: { files: [file] } });
     expect(await screen.findByText('notes.txt')).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:files'))?.value).toMatchObject([
       expect.objectContaining({ name: 'notes.txt', type: 'text/plain' }),
@@ -58,13 +58,13 @@ describe('Nexus storage and reporting tools — functional flows', () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
     render(<VoiceNotesTool />);
     fireEvent.click(await screen.findByRole('button', { name: 'Commencer à enregistrer' }));
-    expect(await screen.findByText(/pas en charge par ce navigateur/)).toBeTruthy();
+    expect(await screen.findByText(/pas pris en charge par ce navigateur/)).toBeTruthy();
   });
 
   it('reports unsupported screen capture without crashing', async () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
     render(<CaptureTool />);
     fireEvent.click(await screen.findByRole('button', { name: 'Capturer un écran ou une fenêtre' }));
-    expect(await screen.findByText(/pas en charge par ce navigateur/)).toBeTruthy();
+    expect(await screen.findByText(/pas pris en charge par ce navigateur/)).toBeTruthy();
   });
 });
