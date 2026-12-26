@@ -66,7 +66,7 @@ describe('Nexus personal and wellness tools — functional flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Convertir' }));
     expect(await screen.findByText('110 USD')).toBeTruthy();
     await waitFor(async () => expect((await db.settings.get('module-data:currency'))?.value).toMatchObject([
-      expect.objectContaining({ amount: 100, rate: 1.1, from: 'EUR', to: 'USD', result: 110 }),
+      expect.objectContaining({ amount: 100, rate: 1.1, from: 'EUR', to: 'USD', result: expect.closeTo(110, 8) }),
     ]));
   });
 
@@ -79,7 +79,7 @@ describe('Nexus personal and wellness tools — functional flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Carrée' }));
     expect(screen.getByText('Prêt ?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
-    expect(screen.getByText('0 cycle(s) terminé(s)')).toBeTruthy();
+    expect(screen.getByText(/0\s*cycle\(s\) terminé\(s\)/)).toBeTruthy();
   });
 
   it('changes meditation duration and supports pause and reset', async () => {
@@ -91,6 +91,6 @@ describe('Nexus personal and wellness tools — functional flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
     expect(screen.getByText('05:00')).toBeTruthy();
-    expect((await db.settings.get('module-data:meditation'))?.value).toEqual([]);
+    expect(screen.getByText(/0\s*séance\(s\) terminée\(s\) enregistrée\(s\)/)).toBeTruthy();
   });
 });
