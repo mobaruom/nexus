@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../lib/db';
 import InvoiceTool from './InvoiceTool';
@@ -42,7 +42,7 @@ describe('Nexus invoices and estimates', () => {
         items: [expect.any(Object), expect.objectContaining({ description: 'Prestation B', unitPrice: 75 })],
       })]);
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    fireEvent.click(within(screen.getByRole('listitem')).getByRole('button', { name: 'Supprimer' }));
     await waitFor(async () => expect((await db.settings.get('module-data:invoices'))?.value).toEqual([]));
   });
 });
