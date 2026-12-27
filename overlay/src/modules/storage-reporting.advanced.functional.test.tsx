@@ -13,7 +13,7 @@ describe('Nexus storage and capture — extended workflows', () => {
   it('creates a folder, stores a file inside it and keeps root and folder views isolated', async () => {
     render(<FileVaultTool moduleId="files" />);
 
-    fireEvent.change(screen.getByPlaceholderText('Nom du nouveau dossier'), { target: { value: 'Cours BTS' } });
+    fireEvent.change(await screen.findByPlaceholderText('Nom du nouveau dossier'), { target: { value: 'Cours BTS' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer un dossier' }));
     expect(await screen.findByRole('button', { name: 'Cours BTS (0)' })).toBeTruthy();
 
