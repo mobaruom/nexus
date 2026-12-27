@@ -89,6 +89,6 @@ describe('Nexus storage and capture — extended workflows', () => {
       expect(photos[0]).toMatchObject({ dataUrl: captures[0].dataUrl, type: 'image/png' });
     });
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Capturer un écran ou une fenêtre' })).toBeEnabled();
+    expect((screen.getByRole('button', { name: 'Capturer un écran ou une fenêtre' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
