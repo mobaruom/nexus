@@ -22,10 +22,23 @@ describe('Nexus data tools — functional flows', () => {
     expect(await screen.findByText(/Champ obligatoire/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Nom complet/), { target: { value: 'Ada Lovelace' } });
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
-    await waitFor(async () => expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({
-      submissions: [expect.objectContaining({ values: expect.objectContaining({}) })],
-    }));
+    await waitFor(async () => {
+      const saved = (await db.settings.get('module-data:forms'))?.value as { fields: Array<{ id: string; name: string }>; submissions: Array<{ values: Record<string, string> }> };
+      expect(saved.fields).toHaveLength(1);
+      expect(saved.fields[0].name).toBe('Nom complet');
+      expect(saved.submissions).toHaveLength(1);
+      expect(saved.submissions[0].values[saved.fields[0].id]).toBe('Ada Lovelace');
+    });
     expect(await screen.findByText(/Ada Lovelace/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Construire' }));
+    fireEvent.change(screen.getByPlaceholderText('Nom du champ'), { target: { value: 'E-mail' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({
+      fields: [expect.objectContaining({ name: 'Nom complet' }), expect.objectContaining({ name: 'E-mail', type: 'email' })],
+      submissions: [expect.objectContaining({ values: expect.any(Object) })],
+    }));
   });
 
   it('creates a poll, records a vote and deletes it', async () => {

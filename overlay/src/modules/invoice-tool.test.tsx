@@ -29,5 +29,20 @@ describe('Nexus invoices and estimates', () => {
         ],
       })]);
     });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Nom du client'), { target: { value: 'Client modifié' } });
+    fireEvent.change(screen.getAllByPlaceholderText('Prix HT (€)')[1], { target: { value: '75' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Accepté' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:invoices');
+      expect(row?.value).toMatchObject([expect.objectContaining({
+        client: 'Client modifié', status: 'Accepté',
+        items: [expect.any(Object), expect.objectContaining({ description: 'Prestation B', unitPrice: 75 })],
+      })]);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:invoices'))?.value).toEqual([]));
   });
 });
