@@ -120,9 +120,9 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
     fireEvent.change(screen.getByPlaceholderText('Rechercher une tâche…'), { target: { value: 'urgent' } });
     expect(screen.getByText('Préparer la livraison')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Statut de Préparer la livraison'), { target: { value: 'done' } });
-    fireEvent.change(screen.getByRole('combobox', { name: '' }), { target: { value: 'todo' } });
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'todo' } });
     expect(screen.getByText('Aucune tâche pour ces critères.')).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: '' }), { target: { value: 'done' } });
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: 'done' } });
     expect(screen.getByText('Préparer la livraison')).toBeTruthy();
   });
 
