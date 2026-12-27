@@ -104,4 +104,59 @@ describe('Nexus structured tools — specialized workflows', () => {
     ]));
   });
 
+
+  it('reading tracker calculates progress and caps it at 100 percent', async () => {
+    render(<StructuredTool moduleId="reading" />);
+    await screen.findByPlaceholderText('Titre du livre');
+
+    fireEvent.change(screen.getByPlaceholderText('Titre du livre'), { target: { value: 'Le Petit Prince' } });
+    fireEvent.change(screen.getByPlaceholderText('Pages lues'), { target: { value: '15' } });
+    fireEvent.change(screen.getByPlaceholderText('Nombre total de pages'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText('15/30 pages · 50%')).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText('Titre du livre'), { target: { value: 'Livre terminé' } });
+    fireEvent.change(screen.getByPlaceholderText('Pages lues'), { target: { value: '350' } });
+    fireEvent.change(screen.getByPlaceholderText('Nombre total de pages'), { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText('350/300 pages · 100%')).toBeTruthy();
+
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:reading'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows).toHaveLength(2);
+      expect(rows.find(row => row.values.book === 'Le Petit Prince')?.values).toMatchObject({ pages: '15', totalPages: '30' });
+    });
+  });
+
+  it('mood tracker renders the correct chart levels for persisted daily entries', async () => {
+    render(<StructuredTool moduleId="mood" />);
+    await screen.findByPlaceholderText('Date');
+
+    fireEvent.change(screen.getByPlaceholderText('Date'), { target: { value: '2026-12-25' } });
+    fireEvent.change(screen.getByLabelText('Humeur'), { target: { value: '2 — Basse' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    fireEvent.change(screen.getByPlaceholderText('Date'), { target: { value: '2026-12-26' } });
+    fireEvent.change(screen.getByLabelText('Humeur'), { target: { value: '5 — Très bonne' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:mood'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows).toHaveLength(2);
+      expect(rows.map(row => row.values.mood)).toEqual(['5 — Très bonne', '2 — Basse']);
+    });
+
+    const chart = screen.getByText('Humeur récente').parentElement as HTMLElement;
+    const barHeights = Array.from(chart.querySelectorAll('div[style*="height"]')).map(bar => (bar as HTMLElement).style.height);
+    expect(barHeights).toEqual(['40%', '100%']);
+  });
+
+  it('does not persist a blank structured record', async () => {
+    render(<StructuredTool moduleId="sport" />);
+    await screen.findByPlaceholderText('Musculation, course…');
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect((await db.settings.get('module-data:sport'))?.value).toBeUndefined();
+  });
+
 });
