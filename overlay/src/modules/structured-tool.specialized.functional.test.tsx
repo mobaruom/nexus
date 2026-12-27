@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../lib/db';
+import StructuredTool from './StructuredTool';
+
+beforeEach(async () => { await db.delete(); await db.open(); });
+afterEach(async () => { cleanup(); await db.delete(); });
+
+describe('Nexus structured tools — specialized workflows', () => {
+  it('routine: tracks completed steps, persists progress, edits and deletes', async () => {
+    const { container } = render(<StructuredTool moduleId="routine" />);
+    await waitFor(() => expect(container.textContent).not.toContain('Chargement…'));
+
+    fireEvent.change(screen.getByPlaceholderText('Matin, soir, sport…'), { target: { value: 'Routine du matin' } });
+    fireEvent.change(screen.getByPlaceholderText('Une étape par ligne…'), { target: { value: 'Boire de l’eau\\nFaire son lit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la routine' }));
+
+    const routine = await screen.findByText('Routine du matin');
+    const card = routine.closest('section') as HTMLElement;
+    fireEvent.click(within(card).getByLabelText('Boire de l’eau'));
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:routine');
+      expect((row?.value as Array<{ completed: string[] }>)[0].completed).toEqual(['0']);
+    });
+    expect(within(card).getByText('1/2')).toBeTruthy();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Matin, soir, sport…'), { target: { value: 'Routine actualisée' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const updatedCard = (await screen.findByText('Routine actualisée')).closest('section') as HTMLElement;
+    fireEvent.click(within(updatedCard).getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:routine'))?.value).toEqual([]));
+  });
+
+  it('weekly planner: creates, edits and deletes a scheduled activity', async () => {
+    const { container } = render(<StructuredTool moduleId="weekly-planner" />);
+    await waitFor(() => expect(container.textContent).not.toContain('Chargement…'));
+
+    fireEvent.change(screen.getByLabelText('Jour'), { target: { value: 'Mardi' } });
+    fireEvent.change(screen.getByPlaceholderText('Ex. 09:00–10:00'), { target: { value: '09:00–10:00' } });
+    fireEvent.change(screen.getByPlaceholderText('Activité prévue'), { target: { value: 'Réviser le BTS' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter au planning' }));
+
+    const activity = await screen.findByText('Réviser le BTS');
+    const card = activity.closest('article') as HTMLElement;
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:weekly-planner');
+      expect((row?.value as Array<{ values: Record<string, string> }>)[0].values).toMatchObject({
+        day: 'Mardi', time: '09:00–10:00', activity: 'Réviser le BTS',
+      });
+    });
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Activité prévue'), { target: { value: 'Réviser le management' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const edited = await screen.findByText('Réviser le management');
+    fireEvent.click(within(edited.closest('article') as HTMLElement).getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:weekly-planner'))?.value).toEqual([]));
+  });
+
+  it('wiki: creates linked pages, resolves backlinks and opens a linked page for editing', async () => {
+    const { container } = render(<StructuredTool moduleId="wiki" />);
+    await waitFor(() => expect(container.textContent).not.toContain('Chargement…'));
+
+    fireEvent.change(screen.getByPlaceholderText('Titre'), { target: { value: 'Page A' } });
+    fireEvent.change(screen.getByPlaceholderText('Contenu de la page…'), { target: { value: 'Contenu initial' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la page' }));
+    expect(await screen.findByText('Page A')).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText('Titre'), { target: { value: 'Page B' } });
+    fireEvent.change(screen.getByPlaceholderText('Liens ou références'), { target: { value: 'Page A' } });
+    fireEvent.change(screen.getByPlaceholderText('Contenu de la page…'), { target: { value: 'Contenu de B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la page' }));
+
+    const pageB = await screen.findByText('Page B');
+    const articleB = pageB.closest('article') as HTMLElement;
+    expect(within(articleB).getByRole('button', { name: 'Page A' })).toBeTruthy();
+    const articleA = screen.getByText('Page A').closest('article') as HTMLElement;
+    expect(within(articleA).getByText('Liens entrants : Page B')).toBeTruthy();
+
+    fireEvent.click(within(articleB).getByRole('button', { name: 'Page A' }));
+    fireEvent.change(screen.getByPlaceholderText('Contenu de la page…'), { target: { value: 'Page A mise à jour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:wiki'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows.find(row => row.values.title === 'Page A')?.values.content).toBe('Page A mise à jour');
+    });
+  });
+});
