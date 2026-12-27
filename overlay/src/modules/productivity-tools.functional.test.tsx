@@ -104,7 +104,7 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
   it('persists task priority, deadline and tags, then filters by metadata and status', async () => {
     render(<TaskTool />);
     fireEvent.change(await screen.findByLabelText('Titre de la tâche'), { target: { value: 'Préparer la livraison' } });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'haute' } });
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'haute' } });
     fireEvent.change(screen.getByLabelText('Échéance'), { target: { value: '2027-04-15' } });
     fireEvent.change(screen.getByPlaceholderText('Tags séparés par des virgules'), { target: { value: 'release, urgent' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter la tâche' }));
