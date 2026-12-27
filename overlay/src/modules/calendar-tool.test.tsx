@@ -41,7 +41,7 @@ describe('Nexus calendar views', () => {
     fireEvent.click(screen.getByLabelText('Toute la journée'));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Réunion finale')).toBeTruthy();
-    expect(screen.getByText('Compte rendu')).toBeTruthy();
+    expect(screen.getByText('Compte rendu', { selector: 'p' })).toBeTruthy();
 
     await waitFor(async () => {
       const row = await db.settings.get('module-data:calendar');
