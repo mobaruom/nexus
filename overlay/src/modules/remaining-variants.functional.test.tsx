@@ -107,7 +107,7 @@ describe('Nexus remaining module variants — functional flows', () => {
       render(<CsvTool moduleId="csv-export" />);
       fireEvent.click(await screen.findByRole('button', { name: 'Exporter CSV' }));
       expect(exported).toBeInstanceOf(Blob);
-      expect(await exported!.text()).toBe('Nom;Note\\r\\nDoe, Jane;"A; B"');
+      expect(await exported!.text()).toBe('Nom;Note\r\nDoe, Jane;"A; B"');
     } finally {
       URL.createObjectURL = create;
       URL.revokeObjectURL = revoke;
