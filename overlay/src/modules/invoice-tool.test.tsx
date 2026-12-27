@@ -45,4 +45,45 @@ describe('Nexus invoices and estimates', () => {
     fireEvent.click(within(screen.getByRole('listitem')).getByRole('button', { name: 'Supprimer' }));
     await waitFor(async () => expect((await db.settings.get('module-data:invoices'))?.value).toEqual([]));
   });
+  it('converts an estimate into a separate draft invoice while preserving the estimate', async () => {
+    render(<InvoiceTool moduleId="estimates" />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom du client'), { target: { value: 'Client conversion' } });
+    fireEvent.change(screen.getByPlaceholderText('Désignation 1'), { target: { value: 'Accompagnement' } });
+    fireEvent.change(screen.getByPlaceholderText('Prix HT (€)'), { target: { value: '250' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le devis' }));
+
+    const estimateCard = await screen.findByText(/Client conversion/);
+    const estimate = estimateCard.closest('li') as HTMLElement;
+    fireEvent.click(within(estimate).getByRole('button', { name: 'Convertir' }));
+
+    await waitFor(async () => {
+      const estimates = (await db.settings.get('module-data:estimates'))?.value as Array<{ client: string; description: string }>;
+      const invoices = (await db.settings.get('module-data:invoices'))?.value as Array<{ number: string; client: string; description: string; unitPrice: number; status: string }>;
+      expect(estimates).toHaveLength(1);
+      expect(estimates[0]).toMatchObject({ client: 'Client conversion', description: 'Accompagnement' });
+      expect(invoices).toHaveLength(1);
+      expect(invoices[0]).toMatchObject({
+        client: 'Client conversion', description: 'Accompagnement', unitPrice: 250, status: 'Brouillon',
+      });
+      expect(invoices[0].number).toMatch(/^FAC-/);
+    });
+  });
+
+  it('blocks invalid quantities and negative VAT before persisting a document', async () => {
+    render(<InvoiceTool moduleId="invoices" />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom du client'), { target: { value: 'Client invalide' } });
+    fireEvent.change(screen.getByPlaceholderText('Désignation 1'), { target: { value: 'Prestation' } });
+    fireEvent.change(screen.getByPlaceholderText('Prix HT (€)'), { target: { value: '100' } });
+
+    const create = screen.getByRole('button', { name: 'Créer la facture' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByPlaceholderText('Qté'), { target: { value: '-1' } });
+    expect(create.disabled).toBe(true);
+    expect((await db.settings.get('module-data:invoices'))?.value).toBeUndefined();
+
+    fireEvent.change(screen.getByPlaceholderText('Qté'), { target: { value: '1' } });
+    fireEvent.change(screen.getByPlaceholderText('TVA (%)'), { target: { value: '-5' } });
+    expect(create.disabled).toBe(true);
+    expect((await db.settings.get('module-data:invoices'))?.value).toBeUndefined();
+  });
+
 });
