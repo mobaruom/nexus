@@ -88,6 +88,40 @@ describe('Nexus remaining module variants — functional flows', () => {
     ]));
   });
 
+  it('exports CSV with semicolon delimiters and escaped cell values', async () => {
+    await db.settings.put({ key: 'module-data:csv-import', value: {
+      headers: ['Nom', 'Note'],
+      rows: [{ Nom: 'Doe, Jane', Note: 'A; B' }],
+    } });
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    let exported: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => {
+      exported = blob as Blob;
+      return 'blob:test-csv-content';
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = vi.fn();
+    try {
+      render(<CsvTool moduleId="csv-export" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Exporter CSV' }));
+      expect(exported).toBeInstanceOf(Blob);
+      expect(await exported!.text()).toBe('\\ufeffNom;Note\\r\\n"Doe, Jane";"A; B"');
+    } finally {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
+
+  it('keeps CSV export disabled when no imported rows exist', async () => {
+    render(<CsvTool moduleId="csv-export" />);
+    const exportButton = await screen.findByRole('button', { name: 'Exporter CSV' }) as HTMLButtonElement;
+    expect(exportButton.disabled).toBe(true);
+    expect(exportButton).toBeTruthy();
+  });
+
   it('exports stored CSV rows through the download action', async () => {
     await db.settings.put({ key: 'module-data:csv-import', value: { headers: ['Nom', 'Note'], rows: [{ Nom: 'Ada', Note: '20' }] } });
     const create = URL.createObjectURL;
