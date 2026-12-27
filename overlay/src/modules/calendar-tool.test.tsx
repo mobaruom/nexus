@@ -11,7 +11,7 @@ describe('Nexus calendar views', () => {
   beforeEach(async () => { await db.delete(); await db.open(); });
   afterEach(async () => { cleanup(); await db.delete(); });
 
-  it('creates an event and shows it in week and day views', async () => {
+  it('creates an event and shows it in month, week and day views', async () => {
     render(<CalendarTool />);
     fireEvent.change(await screen.findByPlaceholderText('Nom de l’événement'), { target: { value: 'Rendez-vous' } });
     fireEvent.change(screen.getByDisplayValue(today()), { target: { value: today() } });
@@ -26,5 +26,42 @@ describe('Nexus calendar views', () => {
       const row = await db.settings.get('module-data:calendar');
       expect(row?.value).toMatchObject([expect.objectContaining({ title: 'Rendez-vous', date: today() })]);
     });
+  });
+
+  it('edits event details and persists an all-day event before deleting it', async () => {
+    render(<CalendarTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom de l’événement'), { target: { value: 'Réunion initiale' } });
+    fireEvent.change(screen.getByPlaceholderText('Description…'), { target: { value: 'Ordre du jour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter l’événement' }));
+    expect(await screen.findByText('Réunion initiale')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Nom de l’événement'), { target: { value: 'Réunion finale' } });
+    fireEvent.change(screen.getByPlaceholderText('Description…'), { target: { value: 'Compte rendu' } });
+    fireEvent.click(screen.getByLabelText('Toute la journée'));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Réunion finale')).toBeTruthy();
+    expect(screen.getByText('Compte rendu')).toBeTruthy();
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:calendar');
+      expect(row?.value).toMatchObject([expect.objectContaining({
+        title: 'Réunion finale', description: 'Compte rendu', allDay: true,
+      })]);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:calendar');
+      expect(row?.value).toEqual([]);
+    });
+    expect(screen.getByText('Aucun événement pour cette période.')).toBeTruthy();
+  });
+
+  it('does not save an event without a title', async () => {
+    render(<CalendarTool />);
+    const add = await screen.findByRole('button', { name: 'Ajouter l’événement' });
+    expect(add).toBeDisabled();
+    expect(await db.settings.get('module-data:calendar')).toBeUndefined();
   });
 });
