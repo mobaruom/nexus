@@ -90,6 +90,40 @@ describe('Nexus data tools — functional flows', () => {
     fireEvent.change(screen.getByLabelText('Calcul'), { target: { value: 'average' } });
     expect(screen.getByText('15')).toBeTruthy();
   });
+  it('validates numeric and required checkbox fields before storing a response', async () => {
+    render(<FormsTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom du champ'), { target: { value: 'Montant' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'number' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+
+    fireEvent.change(screen.getByPlaceholderText('Nom du champ'), { target: { value: 'Confirmation' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'checkbox' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remplir' }));
+
+    fireEvent.change(screen.getByLabelText(/Montant/), { target: { value: 'pas un nombre' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    expect(await screen.findByText('Nombre invalide')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Montant/), { target: { value: '42.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    expect(await screen.findByText('Case obligatoire')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    await waitFor(async () => {
+      const saved = (await db.settings.get('module-data:forms'))?.value as {
+        fields: Array<{ id: string; name: string }>;
+        submissions: Array<{ values: Record<string, string> }>;
+      };
+      expect(saved.submissions).toHaveLength(1);
+      const amount = saved.fields.find(field => field.name === 'Montant');
+      const confirmation = saved.fields.find(field => field.name === 'Confirmation');
+      expect(saved.submissions[0].values[amount!.id]).toBe('42.5');
+      expect(saved.submissions[0].values[confirmation!.id]).toBe('true');
+    });
+  });
+
   it('validates email fields before accepting a form response', async () => {
     render(<FormsTool />);
     fireEvent.change(await screen.findByPlaceholderText('Nom du champ'), { target: { value: 'E-mail' } });
