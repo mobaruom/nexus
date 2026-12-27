@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../lib/db';
 import FormsTool from './FormsTool';
 import PollTool from './PollTool';
@@ -125,6 +125,67 @@ describe('Nexus data tools — functional flows', () => {
     }));
     expect(await screen.findByText('Doe, Jane')).toBeTruthy();
     expect(screen.getByText('Alex "Ace"')).toBeTruthy();
+  });
+
+  it('keeps votes isolated between polls and deletes only the selected poll', async () => {
+    render(<PollTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Question du sondage'), { target: { value: 'Premier choix ?' } });
+    fireEvent.change(screen.getByPlaceholderText('Une option par ligne (minimum 2)'), { target: { value: 'A\nB' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le sondage' }));
+
+    fireEvent.change(screen.getByPlaceholderText('Question du sondage'), { target: { value: 'Second choix ?' } });
+    fireEvent.change(screen.getByPlaceholderText('Une option par ligne (minimum 2)'), { target: { value: 'Oui\nNon' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le sondage' }));
+
+    const first = (await screen.findByText('Premier choix ?')).closest('li') as HTMLElement;
+    const second = (await screen.findByText('Second choix ?')).closest('li') as HTMLElement;
+    fireEvent.click(within(first).getByLabelText('A'));
+    fireEvent.click(within(first).getByRole('button', { name: 'Voter' }));
+
+    await waitFor(async () => {
+      const polls = (await db.settings.get('module-data:polls'))?.value as Array<{ question: string; options: Array<{ label: string; votes: number }> }>;
+      expect(polls.find(poll => poll.question === 'Premier choix ?')?.options).toMatchObject([
+        expect.objectContaining({ label: 'A', votes: 1 }),
+        expect.objectContaining({ label: 'B', votes: 0 }),
+      ]);
+      expect(polls.find(poll => poll.question === 'Second choix ?')?.options).toMatchObject([
+        expect.objectContaining({ label: 'Oui', votes: 0 }),
+        expect.objectContaining({ label: 'Non', votes: 0 }),
+      ]);
+    });
+
+    fireEvent.click(within(first).getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => {
+      const polls = (await db.settings.get('module-data:polls'))?.value as Array<{ question: string }>;
+      expect(polls.map(poll => poll.question)).toEqual(['Second choix ?']);
+    });
+    expect(within(second).getByText('Second choix ?')).toBeTruthy();
+  });
+
+  it('exports form responses as escaped CSV', async () => {
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:test-form-export') as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    const clicked = vi.fn();
+    HTMLAnchorElement.prototype.click = clicked;
+    try {
+      render(<FormsTool />);
+      fireEvent.change(await screen.findByPlaceholderText('Nom du champ'), { target: { value: 'Commentaire' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remplir' }));
+      fireEvent.change(await screen.findByLabelText(/Commentaire/), { target: { value: 'Texte avec; séparateur et "guillemets"' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+      fireEvent.click(screen.getByRole('button', { name: /Réponses/ }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Exporter CSV' }));
+      expect(clicked).toHaveBeenCalled();
+      expect(URL.createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/csv;charset=utf-8' }));
+    } finally {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+      HTMLAnchorElement.prototype.click = click;
+    }
   });
 
 });
