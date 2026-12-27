@@ -14,7 +14,7 @@ describe('Nexus structured tools — specialized workflows', () => {
     await waitFor(() => expect(container.textContent).not.toContain('Chargement…'));
 
     fireEvent.change(screen.getByPlaceholderText('Matin, soir, sport…'), { target: { value: 'Routine du matin' } });
-    fireEvent.change(screen.getByPlaceholderText('Une étape par ligne…'), { target: { value: 'Boire de l’eau\\nFaire son lit' } });
+    fireEvent.change(screen.getByPlaceholderText('Une étape par ligne…'), { target: { value: 'Boire de l’eau\nFaire son lit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Créer la routine' }));
 
     const routine = await screen.findByText('Routine du matin');
