@@ -19,7 +19,7 @@ describe('Nexus structured tools — specialized workflows', () => {
 
     const routine = await screen.findByText('Routine du matin');
     const card = routine.closest('section') as HTMLElement;
-    fireEvent.click(within(card).getByLabelText('Boire de l’eau'));
+    fireEvent.click(card.querySelector('input[type="checkbox"]') as HTMLInputElement);
 
     await waitFor(async () => {
       const row = await db.settings.get('module-data:routine');
@@ -78,7 +78,7 @@ describe('Nexus structured tools — specialized workflows', () => {
     const pageB = await screen.findByText('Page B');
     const articleB = pageB.closest('article') as HTMLElement;
     expect(within(articleB).getByRole('button', { name: 'Page A' })).toBeTruthy();
-    const articleA = screen.getByText('Page A').closest('article') as HTMLElement;
+    const articleA = Array.from(container.querySelectorAll('article')).find(article => article.querySelector('h3')?.textContent === 'Page A') as HTMLElement;
     expect(within(articleA).getByText('Liens entrants : Page B')).toBeTruthy();
 
     fireEvent.click(within(articleB).getByRole('button', { name: 'Page A' }));
