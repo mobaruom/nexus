@@ -159,4 +159,67 @@ describe('Nexus structured tools — specialized workflows', () => {
     expect((await db.settings.get('module-data:sport'))?.value).toBeUndefined();
   });
 
+
+  it('sport log stores numeric training details and filters entries by search', async () => {
+    render(<StructuredTool moduleId="sport" />);
+    await screen.findByPlaceholderText('Musculation, course…');
+
+    fireEvent.change(screen.getByPlaceholderText('Musculation, course…'), { target: { value: 'Musculation' } });
+    fireEvent.change(screen.getByPlaceholderText('Minutes'), { target: { value: '45' } });
+    fireEvent.change(screen.getByPlaceholderText('Calories (facultatif)'), { target: { value: '320' } });
+    fireEvent.change(screen.getByPlaceholderText('Exercices, ressenti…'), { target: { value: 'Séance haut du corps' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByText('Musculation')).toBeTruthy();
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:sport'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows[0].values).toMatchObject({ type: 'Musculation', duration: '45', calories: '320', note: 'Séance haut du corps' });
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Rechercher…'), { target: { value: 'natation' } });
+    expect(await screen.findByText('Aucun élément enregistré.')).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText('Rechercher…'), { target: { value: 'haut du corps' } });
+    expect(await screen.findByText('Séance haut du corps')).toBeTruthy();
+  });
+
+  it('food diary stores a selected meal and its details independently', async () => {
+    render(<StructuredTool moduleId="food" />);
+    await screen.findByPlaceholderText('Aliments consommés');
+
+    fireEvent.change(screen.getByLabelText('Repas'), { target: { value: 'Déjeuner' } });
+    fireEvent.change(screen.getByPlaceholderText('Aliments consommés'), { target: { value: 'Riz, légumes et poulet' } });
+    fireEvent.change(screen.getByPlaceholderText('Calories estimées'), { target: { value: '650' } });
+    fireEvent.change(screen.getByPlaceholderText('Notes'), { target: { value: 'Repas maison' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByText('Riz, légumes et poulet')).toBeTruthy();
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:food'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].values).toMatchObject({ meal: 'Déjeuner', food: 'Riz, légumes et poulet', calories: '650', note: 'Repas maison' });
+    });
+  });
+
+  it('study plan saves a revision session and supports updating its objective', async () => {
+    render(<StructuredTool moduleId="study-plan" />);
+    await screen.findByPlaceholderText('Matière');
+
+    fireEvent.change(screen.getByPlaceholderText('Matière'), { target: { value: 'Management' } });
+    fireEvent.change(screen.getByPlaceholderText('Date de révision'), { target: { value: '2027-01-12' } });
+    fireEvent.change(screen.getByPlaceholderText('Durée'), { target: { value: '60' } });
+    fireEvent.change(screen.getByPlaceholderText('Ce que je dois réviser…'), { target: { value: 'Relire le chapitre 3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByText('Relire le chapitre 3')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByPlaceholderText('Ce que je dois réviser…'), { target: { value: 'Faire les exercices du chapitre 3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(async () => {
+      const rows = (await db.settings.get('module-data:study-plan'))?.value as Array<{ values: Record<string, string> }>;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].values).toMatchObject({ subject: 'Management', date: '2027-01-12', duration: '60', goal: 'Faire les exercices du chapitre 3' });
+    });
+  });
+
 });
