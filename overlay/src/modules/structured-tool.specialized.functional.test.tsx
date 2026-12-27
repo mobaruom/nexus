@@ -25,7 +25,7 @@ describe('Nexus structured tools — specialized workflows', () => {
       const row = await db.settings.get('module-data:routine');
       expect((row?.value as Array<{ completed: string[] }>)[0].completed).toEqual(['0']);
     });
-    expect(screen.getByText('1/2')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('1/2')).toBeTruthy());
 
     fireEvent.click(within(card).getByRole('button', { name: 'Modifier' }));
     fireEvent.change(screen.getByPlaceholderText('Matin, soir, sport…'), { target: { value: 'Routine actualisée' } });
