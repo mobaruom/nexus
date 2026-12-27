@@ -89,4 +89,19 @@ describe('Nexus structured tools — specialized workflows', () => {
       expect(rows.find(row => row.values.title === 'Page A')?.values.content).toBe('Page A mise à jour');
     });
   });
+  it('sleep tracker calculates an overnight duration across midnight and persists the entry', async () => {
+    const { container } = render(<StructuredTool moduleId="sleep" />);
+    await waitFor(() => expect(container.textContent).not.toContain('Chargement…'));
+
+    fireEvent.change(screen.getByPlaceholderText('Heure de coucher'), { target: { value: '22:30' } });
+    fireEvent.change(screen.getByPlaceholderText('Heure de lever'), { target: { value: '06:15' } });
+    fireEvent.change(screen.getByLabelText('Qualité'), { target: { value: 'Bonne' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    expect(await screen.findByText('Durée : 7 h 45 min')).toBeTruthy();
+    await waitFor(async () => expect((await db.settings.get('module-data:sleep'))?.value).toMatchObject([
+      expect.objectContaining({ values: { bed: '22:30', wake: '06:15', quality: 'Bonne' } }),
+    ]));
+  });
+
 });

@@ -90,4 +90,41 @@ describe('Nexus data tools — functional flows', () => {
     fireEvent.change(screen.getByLabelText('Calcul'), { target: { value: 'average' } });
     expect(screen.getByText('15')).toBeTruthy();
   });
+  it('validates email fields before accepting a form response', async () => {
+    render(<FormsTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom du champ'), { target: { value: 'E-mail' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'email' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le champ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remplir' }));
+
+    fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'pas-une-adresse' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    expect(await screen.findByText('Adresse e-mail invalide')).toBeTruthy();
+    expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({ submissions: [] });
+
+    fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'ada@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:forms'))?.value).toMatchObject({
+      submissions: [expect.objectContaining({ values: expect.any(Object) })],
+    }));
+  });
+
+  it('parses quoted CSV delimiters, commas and escaped quotes without corrupting values', async () => {
+    render(<CsvTool moduleId="csv-import" />);
+    const file = new File([
+      'Nom;Note\\n"Doe, Jane";"A; B"\\n"Alex ""Ace""";"ligne 2"',
+    ], 'valeurs.csv', { type: 'text/csv' });
+    fireEvent.change(await screen.findByLabelText(/Importer un fichier CSV/) as HTMLInputElement, { target: { files: [file] } });
+
+    await waitFor(async () => expect((await db.settings.get('module-data:csv-import'))?.value).toMatchObject({
+      headers: ['Nom', 'Note'],
+      rows: [
+        { Nom: 'Doe, Jane', Note: 'A; B' },
+        { Nom: 'Alex "Ace"', Note: 'ligne 2' },
+      ],
+    }));
+    expect(await screen.findByText('Doe, Jane')).toBeTruthy();
+    expect(screen.getByText('Alex "Ace"')).toBeTruthy();
+  });
+
 });
