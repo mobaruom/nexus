@@ -61,7 +61,7 @@ describe('Nexus calendar views', () => {
   it('does not save an event without a title', async () => {
     render(<CalendarTool />);
     const add = await screen.findByRole('button', { name: 'Ajouter l’événement' });
-    expect(add).toBeDisabled();
+    expect((add as HTMLButtonElement).disabled).toBe(true);
     expect(await db.settings.get('module-data:calendar')).toBeUndefined();
   });
 });
