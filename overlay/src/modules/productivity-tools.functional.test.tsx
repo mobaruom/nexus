@@ -100,4 +100,53 @@ describe('Nexus productivity and tracking tools — functional flows', () => {
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '10' } });
     await waitFor(async () => expect((await db.settings.get('module-data:water'))?.value).toMatchObject({ goal: 10 }));
   });
+
+  it('persists task priority, deadline and tags, then filters by metadata and status', async () => {
+    render(<TaskTool />);
+    fireEvent.change(await screen.findByLabelText('Titre de la tâche'), { target: { value: 'Préparer la livraison' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'haute' } });
+    fireEvent.change(screen.getByLabelText('Échéance'), { target: { value: '2027-04-15' } });
+    fireEvent.change(screen.getByPlaceholderText('Tags séparés par des virgules'), { target: { value: 'release, urgent' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter la tâche' }));
+
+    await waitFor(async () => expect((await db.settings.get('module-data:tasks'))?.value).toMatchObject([
+      expect.objectContaining({
+        title: 'Préparer la livraison',
+        priority: 'haute',
+        dueDate: '2027-04-15',
+        tags: ['release', 'urgent'],
+      }),
+    ]));
+    fireEvent.change(screen.getByPlaceholderText('Rechercher une tâche…'), { target: { value: 'urgent' } });
+    expect(screen.getByText('Préparer la livraison')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Statut de Préparer la livraison'), { target: { value: 'done' } });
+    fireEvent.change(screen.getByRole('combobox', { name: '' }), { target: { value: 'todo' } });
+    expect(screen.getByText('Aucune tâche pour ces critères.')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: '' }), { target: { value: 'done' } });
+    expect(screen.getByText('Préparer la livraison')).toBeTruthy();
+  });
+
+  it('keeps goal progress within its target and water intake within zero and goal limits', async () => {
+    render(<GoalTool moduleId="goals" />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom de l’objectif'), { target: { value: 'Une seule étape' } });
+    fireEvent.change(screen.getByPlaceholderText('Cible à atteindre'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’objectif' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+' }));
+    fireEvent.click(screen.getByRole('button', { name: '+' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:goals'))?.value).toMatchObject([
+      expect.objectContaining({ title: 'Une seule étape', current: 1, target: 1 }),
+    ]));
+
+    cleanup();
+    await db.delete();
+    await db.open();
+    render(<WaterTool />);
+    fireEvent.click(await screen.findByRole('button', { name: '−' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:water'))?.value).toMatchObject({
+      days: [expect.objectContaining({ count: 0 })],
+    }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '99' } });
+    await waitFor(async () => expect((await db.settings.get('module-data:water'))?.value).toMatchObject({ goal: 30 }));
+  });
+
 });
