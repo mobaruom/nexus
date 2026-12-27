@@ -112,7 +112,7 @@ describe('Nexus data tools — functional flows', () => {
   it('parses quoted CSV delimiters, commas and escaped quotes without corrupting values', async () => {
     render(<CsvTool moduleId="csv-import" />);
     const file = new File([
-      'Nom;Note\\n"Doe, Jane";"A; B"\\n"Alex ""Ace""";"ligne 2"',
+      'Nom;Note\n"Doe, Jane";"A; B"\n"Alex ""Ace""";"ligne 2"',
     ], 'valeurs.csv', { type: 'text/csv' });
     fireEvent.change(await screen.findByLabelText(/Importer un fichier CSV/) as HTMLInputElement, { target: { files: [file] } });
 
