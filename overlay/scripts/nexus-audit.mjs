@@ -214,7 +214,7 @@ const lines = [
   '',
   '| Tool ID | Interface | Functional | Evidence |',
   '|---|---|---|---|',
-  ...tools.map(tool => `| ${tool.id} | ${tool.interaction} | ${tool.functional} | ${tool.evidence.map(item => item.test).join('; ').replaceAll('|', '\\\\|') || '—'} |`),
+  ...tools.map(tool => `| ${tool.id} | ${tool.interaction} | ${tool.functional} | ${tool.evidence.map(item => item.test).join('; ').replaceAll('|', '\\|') || '—'} |`),
   '',
 ];
 fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.md'), lines.join('\\n'));
