@@ -141,6 +141,38 @@ jobs:
       - name: Run tests
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm test -- --reporter=json --outputFile=/tmp/nexus-vitest-report.json
+      - name: Print failed test diagnostics
+        if: always()
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          node - <<'JS'
+          const fs = require('node:fs');
+          const file = '/tmp/nexus-vitest-report.json';
+          if (!fs.existsSync(file)) {
+            console.log('Vitest JSON report unavailable.');
+            process.exit(0);
+          }
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          let failures = 0;
+          for (const suite of report.testResults || []) {
+            for (const test of suite.assertionResults || []) {
+              if (test.status !== 'failed') continue;
+              failures++;
+              console.log('FAILED SUITE: ' + suite.name);
+              console.log('FAILED TEST: ' + (test.fullName || test.title));
+              for (const message of test.failureMessages || []) console.log(message);
+            }
+          }
+          console.log('Detailed failing assertions: ' + failures);
+          JS
+      - name: Upload raw Vitest report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-vitest-report
+          path: /tmp/nexus-vitest-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Run complete Nexus module suite
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npx vitest run src/modules src/lib/db.test.ts src/store/useModulesStore.test.ts
