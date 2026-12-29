@@ -7,8 +7,8 @@ const outputDir = process.argv[4] ?? 'artifacts';
 fs.mkdirSync(outputDir, { recursive: true });
 
 const catalog = fs.readFileSync(catalogPath, 'utf8');
-const definitions = catalog.split(/export const MODULE_CATEGORIES\\s*:/, 1)[0];
-const ids = [...definitions.matchAll(/\\{\\s*id:\\s*["']([^"']+)["']/g)].map(match => match[1]);
+const definitions = catalog.split(/export const MODULE_CATEGORIES\s*:/, 1)[0];
+const ids = [...definitions.matchAll(/\{\s*id:\s*["']([^"']+)["']/g)].map(match => match[1]);
 if (ids.length !== 100 || new Set(ids).size !== 100) {
   throw new Error(`Expected exactly 100 unique catalog IDs; found ${ids.length} (${new Set(ids).size} unique).`);
 }
@@ -18,12 +18,12 @@ const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
 const suites = report.testResults ?? [];
 const assertions = suites.flatMap(file => (file.assertionResults ?? []).map(test => ({
   ...test,
-  sourceFile: (file.name ?? file.file ?? '').replaceAll('\\\\', '/'),
+  sourceFile: (file.name ?? file.file ?? '').replaceAll('\\', '/'),
 })));
 const surface = new Map();
 for (const assertion of assertions) {
   const name = assertion.fullName ?? assertion.title ?? '';
-  const match = name.match(/(?:^|\\s)([a-z0-9-]+) exposes an interactive tool surface$/i);
+  const match = name.match(/(?:^|\s)([a-z0-9-]+) exposes an interactive tool surface$/i);
   if (match && ids.includes(match[1])) surface.set(match[1], assertion.status);
 }
 
@@ -197,7 +197,7 @@ const summary = {
   interpretation: 'A functional PASS requires at least one explicitly mapped behavioral test for that exact tool ID to pass. An interaction-surface PASS only proves rendering and an enabled control.',
   tools,
 };
-fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.json'), JSON.stringify(summary, null, 2) + '\\n');
+fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
   '# Nexus automated tool audit',
   '',
@@ -217,8 +217,8 @@ const lines = [
   ...tools.map(tool => `| ${tool.id} | ${tool.interaction} | ${tool.functional} | ${tool.evidence.map(item => item.test).join('; ').replaceAll('|', '\\|') || '—'} |`),
   '',
 ];
-fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.md'), lines.join('\\n'));
-console.log(lines.join('\\n'));
+fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.md'), lines.join('\n'));
+console.log(lines.join('\n'));
 if (interactionPassed !== 100 || functionalPassed !== 100 || functionalFailed.length || failed || pending) {
   console.error(`Coverage gate failed: ${functionalPassed}/100 functional, ${functionalFailed.length} failed, ${functionalMissing.length} not tested; ${failed} failed assertions, ${pending} pending.`);
   process.exitCode = 1;
