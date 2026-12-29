@@ -222,4 +222,52 @@ describe('Nexus structured tools — specialized workflows', () => {
     });
   });
 
+  it('gratitude journal persists dated positive notes and supports search', async () => {
+    render(<StructuredTool moduleId="gratitude" />);
+    await screen.findByPlaceholderText('Date');
+    fireEvent.change(screen.getByPlaceholderText('Date'), { target: { value: '2026-12-29' } });
+    fireEvent.change(screen.getByPlaceholderText('Trois choses positives aujourd’hui…'), { target: { value: 'Famille, santé, réussite' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText('Famille, santé, réussite')).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText('Rechercher…'), { target: { value: 'santé' } });
+    expect(screen.getByText('Famille, santé, réussite')).toBeTruthy();
+    await waitFor(async () => expect((await db.settings.get('module-data:gratitude'))?.value).toMatchObject([
+      expect.objectContaining({ values: { date: '2026-12-29', positive: 'Famille, santé, réussite' } }),
+    ]));
+  });
+
+  it('library catalog edits a book status and deletes the record', async () => {
+    render(<StructuredTool moduleId="library" />);
+    await screen.findByPlaceholderText('Titre du livre');
+    fireEvent.change(screen.getByPlaceholderText('Titre du livre'), { target: { value: 'Les Misérables' } });
+    fireEvent.change(screen.getByPlaceholderText('Auteur'), { target: { value: 'Victor Hugo' } });
+    fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'En cours' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText(/Les Misérables/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'Terminé' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:library'))?.value).toMatchObject([
+      expect.objectContaining({ values: { title: 'Les Misérables', author: 'Victor Hugo', status: 'Terminé' } }),
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:library'))?.value).toEqual([]));
+  });
+
+  it('progress tracker updates a skill level and preserves its evidence', async () => {
+    render(<StructuredTool moduleId="progress" />);
+    await screen.findByPlaceholderText('Compétence à développer');
+    fireEvent.change(screen.getByPlaceholderText('Compétence à développer'), { target: { value: 'Prise de parole' } });
+    fireEvent.change(screen.getByLabelText('Niveau'), { target: { value: 'En progression' } });
+    fireEvent.change(screen.getByPlaceholderText('Exemple concret…'), { target: { value: 'Présentation en classe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText(/Prise de parole/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByLabelText('Niveau'), { target: { value: 'Maîtrisé' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(async () => expect((await db.settings.get('module-data:progress'))?.value).toMatchObject([
+      expect.objectContaining({ values: { skill: 'Prise de parole', level: 'Maîtrisé', proof: 'Présentation en classe' } }),
+    ]));
+  });
+
 });
