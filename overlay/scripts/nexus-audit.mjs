@@ -42,14 +42,14 @@ const coverageCases = [
   ['habits','habit-tool.test.tsx','records a weekly check-in on a prior day'],
   ['goals','productivity-tools.functional.test.tsx','creates a goal, increments and decrements progress'],
   ['quick-notes','kanban-gantt-quick-notes.functional.test.tsx','Notes rapides met à jour la note auto-enregistrée'],
-  ['notes','notes.test.tsx',''],
+  ['notes','notes.test.tsx','creates, searches, archives and restores a note in IndexedDB'],
   ['mind-map','creative-writing.functional.test.tsx','creates a mind map hierarchy'],
   ['wiki','structured-tool.specialized.functional.test.tsx','wiki: creates linked pages'],
   ['weekly-planner','structured-tool.specialized.functional.test.tsx','weekly planner: creates, edits and deletes'],
   ['routine','structured-tool.specialized.functional.test.tsx','routine: tracks completed steps'],
   ['word','word-editor.functional.test.tsx','edits rich text, updates counters and auto-saves'],
   ['markdown','creative-writing.functional.test.tsx','auto-saves Markdown and renders a formatted preview'],
-  ['block-editor','block-editor.test.tsx',''],
+  ['block-editor','block-editor.test.tsx','creates a table block and persists its cells'],
   ['word-counter','module-workbench.functional.test.tsx','counts words, characters, sentences and paragraphs'],
   ['spellcheck','learning-tools.functional.test.tsx','auto-saves text and displays accurate word and character counts'],
   ['lorem','module-workbench.functional.test.tsx','generates the requested amount of Lorem content'],
@@ -59,8 +59,8 @@ const coverageCases = [
   ['name-generator','module-workbench.functional.test.tsx','generates the requested number of names'],
   ['quotes','module-workbench.functional.test.tsx','saves and removes a quote favorite'],
   ['code','creative-writing.functional.test.tsx','changes code language and persists code and language together'],
-  ['spreadsheet','spreadsheet-ui.test.tsx',''],
-  ['database','database-tool.test.tsx',''],
+  ['spreadsheet','spreadsheet-ui.test.tsx','edits cells and calculates a French formula in the real grid'],
+  ['database','database-tool.test.tsx','supports text, number, date, select and checkbox fields'],
   ['forms','data-tools.functional.test.tsx','validates numeric and required checkbox fields'],
   ['polls','data-tools.functional.test.tsx','keeps votes isolated between polls'],
   ['csv-import','data-tools.functional.test.tsx','parses quoted CSV delimiters'],
@@ -72,7 +72,7 @@ const coverageCases = [
   ['budget','remaining-variants.functional.test.tsx','persists the monthly budget limit'],
   ['expenses','personal-wellness.functional.test.tsx','records an expense and calculates the monthly total'],
   ['income','remaining-variants.functional.test.tsx','records income separately from expenses'],
-  ['invoices','invoice-tool.test.tsx',''],
+  ['invoices','invoice-tool.test.tsx','creates a document with multiple line items and persists them'],
   ['estimates','remaining-variants.functional.test.tsx','creates a quote with a calculated total'],
   ['loan','module-workbench.functional.test.tsx','calculates a loan payment and amortization schedule'],
   ['interest','module-workbench.functional.test.tsx','calculates compound interest'],
@@ -121,7 +121,7 @@ const coverageCases = [
   ['pins','pins-tool.test.tsx','creates, searches, edits and deletes pinned notes'],
   ['clipboard','organization-tools.functional.test.tsx','saves, copies through the UI action'],
   ['capture','storage-reporting.functional.test.tsx','reports unsupported screen capture'],
-  ['audio','audio-variant.functional.test.tsx',''],
+  ['audio','audio-variant.functional.test.tsx','loads and deletes audio recordings in its own namespace'],
   ['brainstorm','creative-writing.functional.test.tsx','generates ideas from keywords'],
   ['moodboard','remaining-variants.functional.test.tsx','creates and removes a moodboard inspiration card'],
   ['palette','module-workbench.functional.test.tsx','creates five valid hexadecimal palette colors'],
@@ -148,7 +148,7 @@ for (const [id, fileName, testName] of coverageCases) {
   if (!functionalById.has(id)) throw new Error(`Coverage manifest references unknown tool: ${id}`);
   const matches = assertions.filter(test =>
     test.sourceFile.endsWith('/' + fileName) &&
-    (!testName || (test.fullName ?? test.title ?? '').includes(testName))
+    (test.fullName ?? test.title ?? '').includes(testName)
   );
   for (const test of matches) functionalById.get(id).push({
     file: fileName,
@@ -158,8 +158,8 @@ for (const [id, fileName, testName] of coverageCases) {
 }
 
 const functionalStatus = entries => {
-  if (entries.some(entry => entry.status === 'passed')) return 'PASS';
   if (entries.some(entry => entry.status === 'failed')) return 'FAIL';
+  if (entries.length > 0 && entries.every(entry => entry.status === 'passed')) return 'PASS';
   return 'NOT_TESTED';
 };
 const passed = assertions.filter(test => test.status === 'passed').length;
