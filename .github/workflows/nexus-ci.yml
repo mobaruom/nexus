@@ -17,6 +17,8 @@ concurrency:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
   validate:
@@ -188,8 +190,29 @@ jobs:
           path: ${{ steps.archive.outputs.project_dir }}/artifacts/nexus-tool-audit.*
           if-no-files-found: warn
           retention-days: 30
+      - name: Configure GitHub Pages routing
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root = 'src';
+          const files = [];
+          const walk = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (/\\.(tsx|jsx)$/.test(entry.name)) files.push(full); } };
+          walk(root);
+          const matches = files.filter(file => fs.readFileSync(file, 'utf8').includes('<BrowserRouter'));
+          if (matches.length !== 1) throw new Error(`Expected one BrowserRouter entry point, found ${matches.length}: ${matches.join(', ')}`);
+          const file = matches[0];
+          const source = fs.readFileSync(file, 'utf8');
+          const updated = source.replace('<BrowserRouter>', '<BrowserRouter basename={import.meta.env.BASE_URL}>');
+          if (updated === source) throw new Error('BrowserRouter opening tag could not be patched safely.');
+          fs.writeFileSync(file, updated);
+          console.log(`Configured ${file} with GitHub Pages basename.`);
+          JS
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
+        env:
+          GITHUB_PAGES: 'true'
         run: npm run build
       - name: Capture real application screenshots
         continue-on-error: true
@@ -226,6 +249,15 @@ jobs:
           path: ${{ steps.archive.outputs.project_dir }}/artifacts/*.png
           if-no-files-found: ignore
           retention-days: 7
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.archive.outputs.project_dir }}/dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
       - name: Smoke test production preview
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: |
