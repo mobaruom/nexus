@@ -196,18 +196,57 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import path from 'node:path';
-          const root = 'src';
           const files = [];
-          const walk = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (/\\.(tsx|jsx)$/.test(entry.name)) files.push(full); } };
-          walk(root);
-          const matches = files.filter(file => fs.readFileSync(file, 'utf8').includes('<BrowserRouter'));
-          if (matches.length !== 1) throw new Error(`Expected one BrowserRouter entry point, found ${matches.length}: ${matches.join(', ')}`);
-          const file = matches[0];
-          const source = fs.readFileSync(file, 'utf8');
-          const updated = source.replace('<BrowserRouter>', '<BrowserRouter basename={import.meta.env.BASE_URL}>');
-          if (updated === source) throw new Error('BrowserRouter opening tag could not be patched safely.');
-          fs.writeFileSync(file, updated);
-          console.log(`Configured ${file} with GitHub Pages basename.`);
+          const walk = dir => {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (/\\.(tsx|jsx)$/.test(entry.name)) files.push(full);
+            }
+          };
+          walk('src');
+          const sources = files.map(file => ({ file, source: fs.readFileSync(file, 'utf8') }));
+          const browserRouters = sources.filter(item => item.source.includes('<BrowserRouter'));
+          if (browserRouters.length === 1) {
+            const { file, source } = browserRouters[0];
+            const updated = source.replace(/<BrowserRouter(?=[\\s/>])/, '<BrowserRouter basename={import.meta.env.BASE_URL}');
+            if (updated === source) throw new Error('BrowserRouter opening tag could not be patched safely.');
+            fs.writeFileSync(file, updated);
+            console.log(`Configured ${file} with GitHub Pages basename.`);
+          } else if (browserRouters.length === 0) {
+            const dataRouters = sources.filter(item => item.source.includes('createBrowserRouter('));
+            if (dataRouters.length !== 1) {
+              throw new Error(`Expected one BrowserRouter or createBrowserRouter entry point; found BrowserRouter=${browserRouters.length}, createBrowserRouter=${dataRouters.length}. Files: ${files.join(', ')}`);
+            }
+            const { file, source } = dataRouters[0];
+            const marker = 'createBrowserRouter(';
+            const start = source.indexOf(marker) + marker.length;
+            let depth = 1, quote = '', escaped = false, lineComment = false, blockComment = false, comma = -1;
+            for (let i = start; i < source.length; i++) {
+              const ch = source[i], next = source[i + 1];
+              if (lineComment) { if (ch === '\\n') lineComment = false; continue; }
+              if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i++; } continue; }
+              if (quote) { if (escaped) escaped = false; else if (ch === '\\\\') escaped = true; else if (ch === quote) quote = ''; continue; }
+              if (ch === '/' && next === '/') { lineComment = true; i++; continue; }
+              if (ch === '/' && next === '*') { blockComment = true; i++; continue; }
+              if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+              if (ch === ',' && depth === 1 && comma === -1) comma = i;
+              if (ch === '(' || ch === '[' || ch === '{') depth++;
+              if (ch === ')' || ch === ']' || ch === '}') {
+                depth--;
+                if (depth === 0) {
+                  if (comma !== -1) throw new Error(`createBrowserRouter in ${file} already has options; refusing to overwrite them automatically.`);
+                  const updated = source.slice(0, i) + ', { basename: import.meta.env.BASE_URL }' + source.slice(i);
+                  fs.writeFileSync(file, updated);
+                  console.log(`Configured ${file} createBrowserRouter with GitHub Pages basename.`);
+                  break;
+                }
+              }
+            }
+            if (depth !== 0) throw new Error(`Could not safely parse createBrowserRouter call in ${file}.`);
+          } else {
+            throw new Error(`Found multiple BrowserRouter entry points: ${browserRouters.map(item => item.file).join(', ')}`);
+          }
           JS
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
