@@ -53,4 +53,20 @@ describe('Nexus pinned notes', () => {
     });
   });
 
+  it('persists the selected pin color and filters without changing stored notes', async () => {
+    render(<PinsTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Titre à garder sous les yeux'), { target: { value: 'Projet' } });
+    fireEvent.change(screen.getByPlaceholderText('Information importante, rappel, idée…'), { target: { value: 'Version finale' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'amber' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Épingler' }));
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:pins');
+      expect(row?.value).toMatchObject([expect.objectContaining({ title: 'Projet', color: 'amber' })]);
+    });
+    fireEvent.change(screen.getByPlaceholderText('Rechercher une épingle…'), { target: { value: 'absent' } });
+    expect(screen.getByText('Aucune épingle. Ajoutez les informations à garder visibles.')).toBeTruthy();
+    expect((await db.settings.get('module-data:pins'))?.value).toMatchObject([expect.objectContaining({ title: 'Projet', color: 'amber' })]);
+  });
+
 });

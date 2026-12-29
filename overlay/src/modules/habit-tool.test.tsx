@@ -55,4 +55,26 @@ describe('Nexus habit tracking', () => {
     });
   });
 
+  it('records a weekly check-in on a prior day in the seven-day window', async () => {
+    render(<HabitTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nouvelle habitude…'), { target: { value: 'Natation' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'weekly' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    const prior = new Date();
+    prior.setDate(prior.getDate() - 3);
+    const priorKey = prior.getFullYear() + '-' + String(prior.getMonth() + 1).padStart(2, '0') + '-' + String(prior.getDate()).padStart(2, '0');
+    fireEvent.click(await screen.findByLabelText('Natation ' + priorKey));
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:habits');
+      expect(row?.value).toMatchObject([expect.objectContaining({
+        name: 'Natation',
+        frequency: 'weekly',
+        checks: [priorKey],
+      })]);
+    });
+    expect(screen.getByText('1/7 jours cette semaine')).toBeTruthy();
+  });
+
 });

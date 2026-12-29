@@ -49,4 +49,23 @@ describe('Nexus activity stopwatch', () => {
     expect(screen.getByText('Prêt à démarrer')).toBeTruthy();
     expect(await db.settings.get('module-data:activity')).toBeUndefined();
   });
+  it('saves a running session directly without requiring a pause first', async () => {
+    render(<ActivityTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nom de l’activité'), { target: { value: 'Course' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Démarrer' }));
+    await new Promise(resolve => setTimeout(resolve, 70));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer et enregistrer' }));
+
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:activity');
+      expect(row?.value).toMatchObject([expect.objectContaining({
+        label: 'Course',
+        duration: expect.any(Number),
+        laps: [],
+      })]);
+      expect(row?.value[0].duration).toBeGreaterThan(0);
+    });
+    expect(await screen.findByText('Course')).toBeTruthy();
+  });
+
 });
