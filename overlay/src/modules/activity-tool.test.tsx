@@ -58,12 +58,13 @@ describe('Nexus activity stopwatch', () => {
 
     await waitFor(async () => {
       const row = await db.settings.get('module-data:activity');
-      expect(row?.value).toMatchObject([expect.objectContaining({
+      const sessions = Array.isArray(row?.value) ? row.value : [];
+      expect(sessions).toMatchObject([expect.objectContaining({
         label: 'Course',
         duration: expect.any(Number),
         laps: [],
       })]);
-      expect(row?.value[0].duration).toBeGreaterThan(0);
+      expect((sessions[0] as { duration: number }).duration).toBeGreaterThan(0);
     });
     expect(await screen.findByText('Course')).toBeTruthy();
   });
