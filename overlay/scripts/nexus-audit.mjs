@@ -7,7 +7,7 @@ const outputDir = process.argv[4] ?? 'artifacts';
 fs.mkdirSync(outputDir, { recursive: true });
 
 const catalog = fs.readFileSync(catalogPath, 'utf8');
-const ids = [...catalog.matchAll(/\\{\\s*id:\\s*["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...catalog.matchAll(/\{\s*id:\s*["']([^"']+)["']/g)].map(match => match[1]);
 if (ids.length !== 100 || new Set(ids).size !== 100) {
   throw new Error(`Expected exactly 100 unique catalog IDs; found ${ids.length} (${new Set(ids).size} unique).`);
 }
@@ -18,12 +18,12 @@ const assertions = (report.testResults ?? []).flatMap(file => file.assertionResu
 const surface = new Map();
 for (const assertion of assertions) {
   const name = assertion.fullName ?? assertion.title ?? '';
-  const match = name.match(/(?:^|\\s)([a-z0-9-]+) exposes an interactive tool surface$/i);
+  const match = name.match(/(?:^|\s)([a-z0-9-]+) exposes an interactive tool surface$/i);
   if (match && ids.includes(match[1])) surface.set(match[1], assertion.status);
 }
 
 const functionalFiles = (report.testResults ?? []).filter(file =>
-  /functional|tool\\.test|editor\\.test|spreadsheet\\.test|database\\.test|calendar\\.test|notes\\.test/i.test(file.name ?? file.file ?? '')
+  /functional|tool\.test|editor\.test|spreadsheet\.test|database\.test|calendar\.test|notes\.test/i.test(file.name ?? file.file ?? '')
 );
 const passed = assertions.filter(test => test.status === 'passed').length;
 const failed = assertions.filter(test => test.status === 'failed').length;
@@ -42,7 +42,7 @@ const summary = {
   interpretation: 'PASS means the tool rendered and exposed at least one enabled interactive control. This report does not claim that every tool workflow is functionally validated.',
   tools,
 };
-fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.json'), JSON.stringify(summary, null, 2) + '\\n');
+fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
   '# Nexus automated tool audit',
   '',
@@ -60,6 +60,6 @@ const lines = [
   ...tools.map(tool => `| ${tool.id} | ${tool.interaction} |`),
   '',
 ];
-fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.md'), lines.join('\\n'));
-console.log(lines.join('\\n'));
+fs.writeFileSync(path.join(outputDir, 'nexus-tool-audit.md'), lines.join('\n'));
+console.log(lines.join('\n'));
 if (interactionFailed.length) process.exitCode = 1;

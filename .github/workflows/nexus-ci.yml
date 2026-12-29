@@ -144,6 +144,18 @@ jobs:
       - name: Run complete Nexus module suite
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npx vitest run src/modules src/lib/db.test.ts src/store/useModulesStore.test.ts
+      - name: Generate the 100-tool audit report
+        if: always()
+        working-directory: ${{ steps.archive.outputs.project_dir }}
+        run: node scripts/nexus-audit.mjs /tmp/nexus-vitest-report.json src/modules/catalog.ts artifacts
+      - name: Upload automated audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-100-tool-audit
+          path: ${{ steps.archive.outputs.project_dir }}/artifacts/nexus-tool-audit.*
+          if-no-files-found: warn
+          retention-days: 30
       - name: Build production bundle
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npm run build
