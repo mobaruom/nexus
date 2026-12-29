@@ -7,7 +7,8 @@ const outputDir = process.argv[4] ?? 'artifacts';
 fs.mkdirSync(outputDir, { recursive: true });
 
 const catalog = fs.readFileSync(catalogPath, 'utf8');
-const ids = [...catalog.matchAll(/\{\s*id:\s*["']([^"']+)["']/g)].map(match => match[1]);
+const definitions = catalog.split(/export const MODULE_CATEGORIES\s*:/, 1)[0];
+const ids = [...definitions.matchAll(/\{\s*id:\s*["']([^"']+)["']/g)].map(match => match[1]);
 if (ids.length !== 100 || new Set(ids).size !== 100) {
   throw new Error(`Expected exactly 100 unique catalog IDs; found ${ids.length} (${new Set(ids).size} unique).`);
 }
