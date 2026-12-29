@@ -39,4 +39,18 @@ describe('Nexus pinned notes', () => {
     });
     expect(screen.getByText('Aucune épingle. Ajoutez les informations à garder visibles.')).toBeTruthy();
   });
+  it('rejects an empty pin and supplies a fallback title for content-only notes', async () => {
+    render(<PinsTool />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Épingler' }));
+    expect(await db.settings.get('module-data:pins')).toBeUndefined();
+
+    fireEvent.change(screen.getByPlaceholderText('Information importante, rappel, idée…'), { target: { value: 'Ne pas oublier le dossier.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Épingler' }));
+    expect(await screen.findByText('Note épinglée')).toBeTruthy();
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:pins');
+      expect(row?.value).toMatchObject([expect.objectContaining({ title: 'Note épinglée', content: 'Ne pas oublier le dossier.' })]);
+    });
+  });
+
 });

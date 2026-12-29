@@ -30,4 +30,29 @@ describe('Nexus habit tracking', () => {
       expect(row?.value).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Sport', frequency: 'weekly', checks: [] })]));
     });
   });
+  it('allows a check-in to be undone and removes a habit from persisted data', async () => {
+    render(<HabitTool />);
+    fireEvent.change(await screen.findByPlaceholderText('Nouvelle habitude…'), { target: { value: 'Écriture' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+
+    const checkbox = await screen.findByLabelText('Écriture ' + today());
+    fireEvent.click(checkbox);
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:habits');
+      expect(row?.value).toMatchObject([expect.objectContaining({ name: 'Écriture', checks: [today()] })]);
+    });
+
+    fireEvent.click(checkbox);
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:habits');
+      expect(row?.value).toMatchObject([expect.objectContaining({ name: 'Écriture', checks: [] })]);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer Écriture' }));
+    await waitFor(async () => {
+      const row = await db.settings.get('module-data:habits');
+      expect(row?.value).toEqual([]);
+    });
+  });
+
 });
