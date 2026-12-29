@@ -74,7 +74,7 @@ describe('Nexus habit tracking', () => {
         checks: [priorKey],
       })]);
     });
-    expect(screen.getByText('1/7 jours cette semaine')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/1\/7 jours cette semaine/)).toBeTruthy());
   });
 
 });
