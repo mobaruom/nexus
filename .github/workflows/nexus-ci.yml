@@ -8,6 +8,8 @@ on:
       - 'overlay/**'
       - '.github/workflows/nexus-ci.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
 
 concurrency:
   group: nexus-ci-${{ github.ref }}
@@ -138,7 +140,7 @@ jobs:
           grep -q '<div id="root"></div>' /tmp/nexus-dev.html
       - name: Run tests
         working-directory: ${{ steps.archive.outputs.project_dir }}
-        run: npm test
+        run: npm test -- --reporter=json --outputFile=/tmp/nexus-vitest-report.json
       - name: Run complete Nexus module suite
         working-directory: ${{ steps.archive.outputs.project_dir }}
         run: npx vitest run src/modules src/lib/db.test.ts src/store/useModulesStore.test.ts
