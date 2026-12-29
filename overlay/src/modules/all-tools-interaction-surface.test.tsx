@@ -10,6 +10,13 @@ beforeEach(async () => { await db.delete(); await db.open(); });
 afterEach(async () => { cleanup(); await db.delete(); });
 
 describe('Nexus — 100 registered tools expose usable controls', () => {
+  it('audits the complete catalog: exactly 100 distinct registered tools', () => {
+    const ids = MODULE_REGISTRY.map(module => module.id);
+    expect(ids).toHaveLength(100);
+    expect(new Set(ids).size).toBe(100);
+    expect(ids.every(Boolean)).toBe(true);
+  });
+
   it.each(MODULE_REGISTRY)('$id exposes an interactive tool surface', async module => {
     if (['csv-export', 'filters', 'pivots'].includes(module.id)) {
       await db.settings.put({
