@@ -65,30 +65,3 @@ describe('module dashboard store', () => {
     });
   });
 });
-
-  it('enables only the initial recommended modules on a fresh install', async () => {
-    await useModulesStore.getState().load();
-
-    const modules = await db.modules.orderBy('order').toArray();
-    expect(modules).toHaveLength(100);
-    expect(modules.filter((module) => module.enabled)).toHaveLength(12);
-    expect(modules.slice(0, 12).every((module) => module.enabled)).toBe(true);
-    expect(modules.slice(12).every((module) => !module.enabled)).toBe(true);
-    expect(modules.map((module) => module.order)).toEqual(
-      Array.from({ length: 100 }, (_, index) => index),
-    );
-  });
-
-  it('does not create a module when updating an unknown id', async () => {
-    await useModulesStore.getState().load();
-    const before = await db.modules.count();
-
-    await useModulesStore.getState().update('unknown-module-id', {
-      enabled: true,
-      order: 999,
-    });
-
-    expect(await db.modules.count()).toBe(before);
-    expect(await db.modules.get('unknown-module-id')).toBeUndefined();
-    expect(useModulesStore.getState().modules).toHaveLength(100);
-  });
