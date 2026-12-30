@@ -209,7 +209,7 @@ jobs:
           const browserRouters = sources.filter(item => item.source.includes('<BrowserRouter'));
           if (browserRouters.length === 1) {
             const { file, source } = browserRouters[0];
-            const updated = source.replace(/<BrowserRouter(?=[\\s/>])/, '<BrowserRouter basename={import.meta.env.BASE_URL}');
+            const updated = source.replace(/<BrowserRouter(?=[\\s/>])/, '<BrowserRouter basename={(import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL}');
             if (updated === source) throw new Error('BrowserRouter opening tag could not be patched safely.');
             fs.writeFileSync(file, updated);
             console.log(`Configured ${file} with GitHub Pages basename.`);
@@ -236,7 +236,7 @@ jobs:
                 depth--;
                 if (depth === 0) {
                   if (comma !== -1) throw new Error(`createBrowserRouter in ${file} already has options; refusing to overwrite them automatically.`);
-                  const updated = source.slice(0, i) + ', { basename: import.meta.env.BASE_URL }' + source.slice(i);
+                  const updated = source.slice(0, i) + ', { basename: (import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL }' + source.slice(i);
                   fs.writeFileSync(file, updated);
                   console.log(`Configured ${file} createBrowserRouter with GitHub Pages basename.`);
                   break;
