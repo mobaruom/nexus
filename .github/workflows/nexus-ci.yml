@@ -1,5 +1,7 @@
 name: Nexus CI
 
+# Deploy only the compiled dist directory; nexus.zip is source input, never the Pages artifact.
+
 on:
   push:
     branches: [main]
